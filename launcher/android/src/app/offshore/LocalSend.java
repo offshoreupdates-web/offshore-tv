@@ -68,6 +68,7 @@ final class LocalSend {
     // The one transfer in progress.
     private final Object sync = new Object();
     private String sessionId, sender, senderIp, pin;
+    private long lastActive;                                  // a transfer with nothing happening for 2 minutes has ended
     private long pinUntil;
     private int pinMisses;
     private final Map<String, String[]> files = new HashMap<>();   // fileId -> {token, name, sha256 or ""}
@@ -240,8 +241,7 @@ final class LocalSend {
             public void run() {
                 try {
                     String proto = "http".equals(from.optString("protocol")) ? "http" : "https";
-                    int port = from.optInt("port", PORT);
-                    if (port < 1024 || port > 65535) port = PORT;
+                    int port = PORT;                                 // only LocalSend's own port: an announcement can't aim us elsewhere
                     java.net.URL u = new java.net.URL(proto + "://" + to.getHostAddress() + ":" + port + "/api/localsend/v2/register");
                     java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
                     if (c instanceof javax.net.ssl.HttpsURLConnection) trustSelfSigned((javax.net.ssl.HttpsURLConnection) c);
@@ -375,6 +375,7 @@ final class LocalSend {
         try { req = new JSONObject(json); } catch (Exception e) { status[0] = 400; return "{\"message\":\"Invalid body\"}"; }
         String from = req.optJSONObject("info") == null ? "A device" : req.getJSONObject("info").optString("alias", "A device");
         synchronized (sync) {
+            expireIdle();
             if (sessionId != null) { status[0] = 409; return "{\"message\":\"Busy with another transfer\"}"; }
             if (pinMode) {                                       // the code shown on the TV
                 String got = qs.get("pin");
@@ -424,8 +425,10 @@ final class LocalSend {
             long end = System.currentTimeMillis() + 60000;
             while ((yes = answers.remove(ask)) == null && running && System.currentTimeMillis() < end) sync.wait(1000);
             if (yes == null || !yes) { status[0] = 403; return "{\"message\":\"Declined\"}"; }
+            expireIdle();
             if (sessionId != null) { status[0] = 409; return "{\"message\":\"Busy with another transfer\"}"; }
             sessionId = Long.toHexString(rnd.nextLong()) + Long.toHexString(rnd.nextLong());
+            lastActive = System.currentTimeMillis();
             sender = from;
             senderIp = ip;
             received = 0;
@@ -451,6 +454,7 @@ final class LocalSend {
             f = sid != null && sid.equals(qs.get("sessionId")) && ip.equals(senderIp) ? files.get(qs.get("fileId")) : null;
             if (f == null || !f[0].equals(qs.get("token"))) { status[0] = sid == null ? 409 : 403; return; }
             files.remove(qs.get("fileId"));                       // each token works once
+            lastActive = System.currentTimeMillis();
         }
         File dir = new File(ctx.getFilesDir(), "received/" + sid.substring(0, 8));
         dir.mkdirs();
@@ -499,7 +503,7 @@ final class LocalSend {
         // Received photos also become backgrounds ("Shared photos" in Customize > Backgrounds): cropped and shaded like
         // the others, kept with the downloaded categories (bg/c-shared).
         String bgUrl = "";
-        if (type.startsWith("image/")) {
+        if (type.startsWith("image/") && view.length() <= 20L << 20) {   // a huge "image" isn't read into memory
             try {
                 byte[] img = java.nio.file.Files.readAllBytes(view.toPath());
                 File bgDir = new File(ctx.getFilesDir(), "bg/c-shared");
@@ -538,6 +542,11 @@ final class LocalSend {
     }
 
     /** Ends the transfer (inside sync). */
+    /** A phone that lost Wi-Fi, sent a bad file or never started: let the next one send (call holding sync). */
+    private void expireIdle() {
+        if (sessionId != null && System.currentTimeMillis() - lastActive > 120000) { Log.i(TAG, "localsend: transfer went quiet, ended"); finish(true); }
+    }
+
     private void finish(boolean cancelled) {
         try {
             ui.done(sessionId, new JSONObject().put("from", sender).put("files", saved).put("cancelled", cancelled));

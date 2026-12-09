@@ -483,7 +483,7 @@
   var HOME_LAYOUTS = [
     ["classic", "Classic", "Clock and weather top right, beach and scores top left, every label showing.", {}],
     ["mirrored", "Mirrored", "The same, flipped: clock and weather on the left, beach and scores on the right.", { homeClock: "left", homeInfo: "right" }],
-    ["game", "Game day", "Live scores for your leagues and teams across the top, next to the clock.", { sports: "on", beach: "hide", homeHint: "hide" }],
+    ["game", "Game day", "Live scores for your leagues and teams across the top, next to the clock.", { sports: "mine", beach: "hide", homeHint: "hide" }],
     ["clean", "Clean", "Just the clock and your apps. No beach row, no help line, icons-only bar.", { beach: "hide", homeAir: "hide", homeHint: "hide", homeBar: "icons" }],
     ["big", "Big & clear", "Larger clock and conditions, easy to read from across the room.", { homeClockSize: 1.15, homeInfoSize: 1.15, homeWeek: "hide", homeHint: "hide" }],
     ["apps", "Apps only", "Nothing but your apps and the bottom bar, over the photo.", { homeClock: "hide", beach: "hide", homeHint: "hide", homeBar: "icons" }],

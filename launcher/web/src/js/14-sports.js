@@ -22,7 +22,7 @@
   var TEAMS = {}, GAMES = [], gameState = {}, scoresTimer = 0, scoresFirst = true, favNext = {}, favNextAt = 0, favNextKey = "", scoresFailed = false;
   // favKnown: favourite teams whose schedule was read (only then can a card say "Season over"). scoresBusy: a refresh is
   // under way (so coming back to the home screen doesn't start a second one); scoresAt: when the last one finished.
-  var favKnown = {}, scoresBusy = 0, scoresAt = 0;
+  var favKnown = {}, scoresBusy = 0, scoresAt = 0, scoresGen = 0;
   function leagueOf(id) { for (var i = 0; i < LEAGUES.length; i++) if (LEAGUES[i].id === id) return LEAGUES[i]; return null; }
   function isFav(lg, teamId) { return PREFS.teams.indexOf(lg + ":" + teamId) >= 0; }
   function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
@@ -72,9 +72,11 @@
     var refreshFav = Date.now() - favNextAt > 30 * 60000 || favKey !== favNextKey;
     favNextKey = favKey;
     scoresBusy = Date.now();
+    var gen = ++scoresGen;                                // a newer check (a team just starred) wins over a slower older one
     Promise.all(leagues.map(function (l) {
       return Promise.all([todaysGames(l).catch(function () { return null; }), refreshFav ? nextGames(l).catch(function () { return []; }) : null]);
     })).then(function (res) {
+      if (gen !== scoresGen) return;
       scoresBusy = 0; scoresAt = Date.now();
       if (res.every(function (r) { return r[0] === null; })) {                     // offline: keep old
         console.info("sports: couldn't reach the score sources");
@@ -109,6 +111,9 @@
         ", games found " + GAMES.length + ", shown " + shownCount());   // appears in the TV's log (tag Offshore)
       var live = GAMES.some(function (g) { return g.state === "in"; });
       scoresTimer = setTimeout(scores, live ? 30000 : 600000);      // live: every 30 s, for the spotlight
+    }).catch(function (e) {                               // a drawing error mustn't stop the scores for good
+      if (gen !== scoresGen) return;
+      scoresBusy = 0; console.warn("sports:", e); clearTimeout(scoresTimer); scoresTimer = setTimeout(scores, 120000);
     });
   }
   function game(l, id, state, detail, date, away, home) {

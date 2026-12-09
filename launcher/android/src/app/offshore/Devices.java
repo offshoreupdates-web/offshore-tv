@@ -32,7 +32,7 @@ final class Devices {
     private static final String TAG = "Offshore";
     private final Context ctx;
     private final Home home;
-    private final Map<String, BluetoothDevice> found = new HashMap<>();
+    private final Map<String, BluetoothDevice> found = new java.util.concurrent.ConcurrentHashMap<>();   // scan (main) vs bridge thread
     private BluetoothProfile a2dp;
     private boolean listening;
 

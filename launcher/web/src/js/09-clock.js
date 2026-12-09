@@ -89,14 +89,12 @@
   }
   function tick() {
     var d = new Date();
-    renderClock();
-    renderBeach();
-    renderAlert();
-    renderScores();
-    if (ambient) renderCal();           // these two only redraw when the hour or the day changes
-    renderWeekPanel();
-    renderNextUp();                     // "Now" / "Next" move on with the clock
-    applyTheme();                       // Automatic appearance follows sunrise and sunset
-    setTimeout(tick, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50);
+    setTimeout(tick, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50);   // first: one failing part never stops the clock
+    // A new day: today's sunrise and sunset (a TV left on for days would otherwise call all of tomorrow "night").
+    if (SUN && LOC && LOC.lat != null && new Date(SUN.rise[0]).toDateString() !== d.toDateString()) SUN = sunTimes(LOC.lat, LOC.lon);
+    [renderClock, renderBeach, renderAlert, renderScores, function () { if (ambient) renderCal(); },   // the calendar only redraws when the hour or the day changes
+     renderWeekPanel, renderNextUp, applyTheme].forEach(function (f) {   // "Now" / "Next" move on; Automatic appearance follows the sun
+      try { f(); } catch (e) { if (window.console) console.warn("tick:", e); }
+    });
   }
 

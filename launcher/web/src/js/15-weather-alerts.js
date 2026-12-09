@@ -29,8 +29,9 @@
     if (!places.length || /^(demo|emergency)$/.test(q.get("alerts") || "")) return;
     Promise.all(places.map(function (c) {
       return fetch("https://api.weather.gov/alerts/active?point=" + c[1] + "," + c[2])
-        .then(function (r) { return r.json(); })
-        .then(function (j) { return { city: c[0], f: j.features || [] }; }, function () { return null; });
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })   // an NWS error page isn't "all clear"
+        .then(function (j) { if (!Array.isArray(j.features)) throw new Error("no list"); return { city: c[0], f: j.features }; })
+        .catch(function () { return null; });
     })).then(function (res) {
       if (res.some(function (r) { return r === null; })) return;     // offline: keep what we have until it expires
       var byId = {};
@@ -106,7 +107,7 @@
     document.getElementById("ssaAt").textContent = st ? st.text : "";
     document.getElementById("ssaAt").classList.toggle("stale", !!(st && st.stale));
   }
-  setInterval(function () { if (ALERTS.length > 1) { alertIdx++; renderAlert(); } }, 8000);
+  setInterval(function () { if (ALERTS.length) { if (ALERTS.length > 1) alertIdx++; renderAlert(); } }, 8000);   // also drops one that has ended
 
   // Life-threatening warnings also appear over a movie, with a sound (the app shows them only if the home screen isn't
   // on screen). Besides weather, the National Weather Service relays what local officials send through it: AMBER

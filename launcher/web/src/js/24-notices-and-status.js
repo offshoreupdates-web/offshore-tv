@@ -170,7 +170,7 @@
   // Each card's status line, so what's been set up shows a tick when people come back from it.
   function suDiscStatus(mode) {
     var n;
-    if (mode === "g:sport") { n = (PREFS.teams || []).length; return n ? [true, n + (n === 1 ? " team" : " teams")] : PREFS.sports === "on" ? [true, "Scores on"] : [false, "Not set up"]; }
+    if (mode === "g:sport") { n = (PREFS.teams || []).length; return n ? [true, n + (n === 1 ? " team" : " teams")] : PREFS.sports !== "off" ? [true, "Scores on"] : [false, "Not set up"]; }
     if (mode === "ssNewsPick") { n = newsOn().length; return [n > 0, n ? n + " sources" : "Off"]; }
     if (mode === "ssStocks") { n = (PREFS.stocks || []).length + (PREFS.crypto || []).length; return [n > 0, n ? n + " tracked" : "None yet"]; }
     if (mode === "bg") return [true, PREFS.bg.indexOf("vid:") === 0 ? "Live: " + ((vidCatOf(PREFS.bg.slice(4)) || {}).name || "video") : linkValue("bg")];
@@ -363,7 +363,7 @@
   function suTryLook(i) {
     var l = LAYOUTS[i]; if (!l) return;
     useLayout(i);
-    var sports = l[0] === "sports" ? "on" : SU.sportsWas;
+    var sports = l[0] === "sports" ? "mine" : SU.sportsWas;
     if (PREFS.sports !== sports) { PREFS.sports = sports; applyPrefs("sports"); }
     calKey = ""; renderCal(); feedsStart(); fitSaverSoon();
   }

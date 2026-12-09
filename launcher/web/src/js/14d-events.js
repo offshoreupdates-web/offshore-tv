@@ -45,8 +45,8 @@
         return info.raffleUrl ? viaEvent(info.raffleUrl).then(function (r) {
           var x = JSON.parse(r), jackpot = Math.max(+x.total + +x.seed || 0, +x.guarantee || 0);
           info.raffle = jackpot ? { name: x.name || "50/50", jackpot: jackpot, end: x.end ? new Date(x.end).getTime() : 0 } : null;
-        }, function () {}) : (info.raffle = null);
-      }, function () {});
+        }).catch(function () {}) : (info.raffle = null);
+      }).catch(function () {});                             // one bad page (or one that isn't JSON) doesn't lose the others
     })).then(function () {
       var keep = {};
       list.forEach(function (ev) { if (EVENT_INFO[ev.id]) keep[ev.id] = EVENT_INFO[ev.id]; });

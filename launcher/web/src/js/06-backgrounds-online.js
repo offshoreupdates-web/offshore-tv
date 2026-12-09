@@ -70,7 +70,7 @@
     return BG_TOPICS.concat(myCats(), catPhotos("shared") ? [{ id: "shared", name: "Shared photos", local: true }] : []);
   }
   function catOf(id) { return allCats().filter(function (c) { return c.id === id; })[0]; }
-  function catPhotos(id) { var s = load("bgset:" + id); return s && s.photos.length ? s.photos : null; }
+  function catPhotos(id) { var s = load("bgset:" + id); return s && Array.isArray(s.photos) && s.photos.length ? s.photos : null; }
   var COMMONS_INFO = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*" +
     "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1920&iiextmetadatafilter=Artist|LicenseShortName";
   function commonsPhotos(url, skip) {                    // a Commons query -> [{url, a: author, l: licence}], landscape only
@@ -152,24 +152,29 @@
   window.guestBgSaved = function (id, ok, url) { var p = pendingBg[id]; delete pendingBg[id]; if (p) (ok ? p[0] : p[1])(url); };
   function savePhoto(url, dir, name) {
     if (!app || !app.saveBg) return Promise.resolve(url);         // computer preview: straight from Commons
-    return new Promise(function (res, rej) { var id = "b" + (++bgSeq); pendingBg[id] = [res, rej]; app.saveBg(id, url, dir, name); });
+    return new Promise(function (res, rej) {
+      var id = "b" + (++bgSeq); pendingBg[id] = [res, rej]; app.saveBg(id, url, dir, name);
+      setTimeout(function () { if (pendingBg[id]) { delete pendingBg[id]; rej(new Error("timeout")); } }, 120000);   // no answer: don't wait forever
+    });
   }
   function downloadCat(cat) {
     if (bgJobs[cat.id]) return;
-    bgJobs[cat.id] = { done: 0, total: 0 };
+    var job = bgJobs[cat.id] = { done: 0, total: 0 };
     catSearch(cat).then(function (list) {
+      if (bgJobs[cat.id] !== job) return;                   // deleted while searching
       if (!list.length) { delete bgJobs[cat.id]; toast("No photos found for “" + cat.name + "”"); if (custOpen) renderCustom(); return; }
       var set = { t: Date.now(), photos: [] };
       bgJobs[cat.id].total = list.length;
       list.forEach(function (p, i) {
         var tag = "";
         photoTag(p).then(function (t) { tag = t; return savePhoto(p.url, "c-" + cat.id, "p" + i); }).then(function (u) {
+          if (bgJobs[cat.id] !== job) return;                 // the set was deleted meanwhile: don't bring it back
           set.photos.push({ u: u, f: (p.t || "").replace(/^File:/, ""), a: p.a, l: p.l, p: tag, s: p.s || "" });   // f: the Commons file name, for its name in the list         // p: golden / day / night (time-of-day matching)
           save("bgset:" + cat.id, set);
           if (set.photos.length === 1 && PREFS.bg === "cat:" + cat.id) { shownSet = ""; nextPhoto(); }   // first one shows at once
         }, function () {}).then(function () {
-          var j = bgJobs[cat.id];
-          if (++j.done === j.total) { delete bgJobs[cat.id]; toast(cat.name + ": " + set.photos.length + " photos ready"); }
+          if (bgJobs[cat.id] !== job) return;
+          if (++job.done === job.total) { delete bgJobs[cat.id]; toast(cat.name + ": " + set.photos.length + " photos ready"); }
           if (custOpen) renderCustom();
         });
       });
@@ -177,6 +182,7 @@
     }).catch(function () { delete bgJobs[cat.id]; toast("Couldn't reach " + (cat.src && cat.src !== "all" ? srcName({ s: cat.src }) : (cat.src === "all" ? "the photo sources" : "Wikimedia Commons"))); if (custOpen) renderCustom(); });
   }
   function deleteCat(id) {
+    delete bgJobs[id];                                       // a download still running stops adding to it
     if (app && app.deleteBg) app.deleteBg("c-" + id);
     try { localStorage.removeItem("bgset:" + id); } catch (e) {}
     var mine = myCats().filter(function (c) { return c.id !== id; });

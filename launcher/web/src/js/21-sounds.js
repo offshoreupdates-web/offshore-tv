@@ -131,7 +131,7 @@
     if (id.indexOf("web:") === 0) {
       if (!/^https:\/\/upload\.wikimedia\.org\//.test(id.slice(4))) { PREFS.sleepSound = "brown"; return sleepStart(); }   // Commons only
       var a = new Audio(id.slice(4)); a.loop = true; a.volume = 0;
-      a.play().catch(function () { toast("That sound couldn't be played"); sleepStop(true); });
+      a.play().catch(function (e) { if (SLEEP.audio !== a || (e && e.name === "AbortError")) return; toast("That sound couldn't be played"); sleepStop(true); });
       SLEEP.audio = a;
       SLEEP.fade = setInterval(function () { a.volume = Math.min(vol, a.volume + vol / 30); if (a.volume >= vol) clearInterval(SLEEP.fade); }, 100);
     } else {

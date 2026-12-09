@@ -73,7 +73,8 @@
       var rl = j.properties.relativeLocation.properties;
       var loc = { lat: lat, lon: lon, zip: zip || (app && app.zipNearest ? app.zipNearest(lat, lon) : ""), how: how,
                   name: rl.city + ", " + rl.state, hourly: j.properties.forecastHourly };
-      return Promise.all([stations("tide"), stations("wtemp"), stations("buoy").catch(function () { return []; })]).then(function (s) {
+      var none = function () { return []; };              // a NOAA list that's down only loses the beach row, never the weather
+      return Promise.all([stations("tide").catch(none), stations("wtemp").catch(none), stations("buoy").catch(none)]).then(function (s) {
         var t = nearest(s[0], lat, lon, 25)[0], w = nearest(s[1], lat, lon, 40)[0];
         loc.tide = t ? t[1] : null;                     // no tide station within 25 km: not near the coast, no beach row
         loc.wtemp = w ? w[1] : null;
@@ -112,6 +113,7 @@
     locCheckedAt = Date.now();
     return fetch("https://ipwho.is/").then(function (r) { return r.json(); }).then(function (j) {
       if (!j.success) throw new Error("no guess");
+      if (LOC && LOC.how !== "auto" && !(LOC.unsupported && LOC.how === "auto")) return;   // a ZIP chosen meanwhile stays
       if (recheck && LOC && LOC.how === "auto" && LOC.lat != null && j.country_code === "US") {
         var k = Math.cos(LOC.lat * Math.PI / 180), km = Math.sqrt(Math.pow((j.latitude - LOC.lat) * 111.2, 2) + Math.pow((j.longitude - LOC.lon) * 111.2 * k, 2));
         if (km < 15) return;                                           // same place
@@ -146,6 +148,7 @@
       return;
     }
     SUN = sunTimes(LOC.lat, LOC.lon);
+    try { var lst = lottoState(); if (refreshData.st !== undefined && lst !== refreshData.st) lottery(); refreshData.st = lst; } catch (e) { }   // a new state: its games
     weather(); tides(); seaData(); uv(); alerts(); air();
     weekKey = ""; renderWeekPanel();
     renderBeach();
@@ -356,7 +359,7 @@
       save("week", { t: Date.now(), key: key, days: days });
       weekFlight = null;
       return days;
-    }, function (e) { weekFlight = null; weekFailAt = Date.now(); if (have) return have; throw e; });
+    }).catch(function (e) { weekFlight = null; weekFailAt = Date.now(); if (have) return have; throw e; });   // a strange answer too
     return weekFlight;
   }
   function openWeek() {

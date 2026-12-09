@@ -23,7 +23,7 @@
   .tile::after { /* glass sheen, like a tvOS focused icon */
     content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit;
     background: linear-gradient(160deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 42%); opacity: 0; transition: opacity .2s var(--ease); }
-  .tile.focus { transform: translateY(-8px) scale(1.12); border-color: rgba(255,255,255,.7); }
+  .tile.focus { transform: translateY(-8px) scale(1.12); border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 22px 44px rgba(0,0,0,.5); }   /* clear from across the room */
   .tile.focus::before { opacity: 0; }
   /* Arranging (☰): the tile being moved floats higher with an accent ring; pinned tiles wear a small pin. */
   .tile.moving { transform: translateY(-22px) scale(1.12); border-color: rgba(var(--accent-rgb),1); box-shadow: 0 0 0 4px rgba(var(--accent-rgb),.7), 0 28px 50px rgba(0,0,0,.5); }

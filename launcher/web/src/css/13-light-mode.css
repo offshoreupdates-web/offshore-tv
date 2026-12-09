@@ -9,7 +9,11 @@
   .light .chip.purple { color: #8e44c9; }
   .light .nr .tm, .light .sys .k { color: rgba(0,0,0,.45); }
   .light .sys .grid { border-top-color: rgba(0,0,0,.12); }
-  .light .pill.focus, .light .sbtn.focus, .light .crow.focus { background: #1c1c1e; color: #fff; }
+  .light .pill.focus, .light .sbtn.focus, .light .crow.focus, .light .hp-chip.focus { background: #1c1c1e; color: #fff; }
+  /* The tour's buttons on its white card. */
+  .light .tour-tip .su-btn { background: rgba(0,0,0,.07); color: #111; }
+  .light .tour-tip .su-btn.quiet { color: rgba(0,0,0,.6); }
+  .light .tour-tip .su-btn.focus, .light .tour-tip .su-btn.quiet.focus { background: #1c1c1e; color: #fff; }
   .light .sbtn.focus small, .light .crow.focus .val { color: rgba(255,255,255,.72); }
   .light .status.focus { background: #1c1c1e; }
   .light .status.focus .chip, .light .status.focus .chip.on { color: #fff; }

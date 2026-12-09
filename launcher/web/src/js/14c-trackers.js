@@ -35,7 +35,7 @@
     if (!live.length) return null;
     var now = Date.now(), ranked = live.map(function (g) { return { g: g, m: moment(g) }; });
     var big = ranked.filter(function (x) { return x.m.pr >= 50; }).sort(function (a, b) { return b.m.pr - a.m.pr; });
-    var cur = ranked.filter(function (x) { return x.g.id === SPOT.id; })[0], hold = now - SPOT.at < 20000;
+    var cur = ranked.filter(function (x) { return x.g.id === SPOT.id; })[0], hold = now - SPOT.at < (big.length ? 20000 : (+PREFS.liveCycle || 15) * 1000 - 1000);   // the chosen "switches games" time
     var pick;
     if (big.length) pick = cur && cur.m.pr >= big[0].m.pr && (hold || big.length === 1) ? cur
       : big.filter(function (x) { return x.m.pr === big[0].m.pr; })[(SPOT.i++) % big.filter(function (x) { return x.m.pr === big[0].m.pr; }).length];

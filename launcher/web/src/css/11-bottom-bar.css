@@ -58,6 +58,11 @@
   .light #dMusic .dm em { color: rgba(0,0,0,.55); }
   .light #dMusic .dm u { background: rgba(0,0,0,.12); }
   .light #dMusic .dm s { background: #111; }
+  /* Focused, the chip is dark in the light look too: its song and artist stay light on it. */
+  .light #dMusic.focus .dm b { color: #fff; }
+  .light #dMusic.focus .dm em { color: rgba(255,255,255,.7); }
+  .light #dMusic.focus .dm u { background: rgba(255,255,255,.25); }
+  .light #dMusic.focus .dm s { background: #fff; }
   .light .dchip .well { background: rgba(0,0,0,.07); }
   .credit { left: 776px; width: auto; right: 100px; }
   .dchip.focus { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(236,240,245,.92)); color: #111; transform: scale(1.07);

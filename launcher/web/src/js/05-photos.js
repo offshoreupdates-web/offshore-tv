@@ -1,19 +1,21 @@
   // Background cross-fade. The next photo is decoded off-screen first (img.decode), so the fade never
   // stalls on a 1920x1080 JPEG decode; only the two layers' photos are kept in memory.
-  var bgs = [document.getElementById("bgA"), document.getElementById("bgB")], front = 0, shown = "";
+  var bgs = [document.getElementById("bgA"), document.getElementById("bgB")], front = 0, shown = "", bgTok = 0;
   function setBg(url) {
     if (url === shown) return;
     shown = url;
-    var img = new Image();
+    var img = new Image(), mine = ++bgTok;               // only the newest photo asked for is shown, whatever decodes first
     img.src = url;
     var swap = function () {
+      if (mine !== bgTok) return;
       var back = 1 - front;
       bgs[back].style.backgroundImage = "url(" + JSON.stringify(String(url)) + ")";   // quoted: a ' in a name can't add layers
       bgs[back].classList.add("on");
       bgs[front].classList.remove("on");
       front = back;
     };
-    if (img.decode) img.decode().then(swap, swap); else img.onload = swap;
+    var bad = function () { if (mine === bgTok) shown = ""; };   // couldn't decode: keep the photo on screen, try again later
+    if (img.decode) img.decode().then(swap, bad); else { img.onload = swap; img.onerror = bad; }
   }
 
   var nameEl = document.getElementById("name"), lineEl = document.getElementById("line");

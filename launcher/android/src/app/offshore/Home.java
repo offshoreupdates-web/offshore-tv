@@ -182,6 +182,8 @@ final class Home {
         if (devicesImpl != null) devicesImpl.stop();
         if (soundPool != null) soundPool.release();
         main.removeCallbacks(sleeper);
+        try { radioStop(false); } catch (Exception ignored) { }                 // no page left to stop it from
+        try { if (calLink != null) calLink.stop(); if (liveLink != null) liveLink.stop(); } catch (Exception ignored) { }
     }
 
     void detach() {
@@ -203,6 +205,7 @@ final class Home {
     private android.media.MediaPlayer player;
     /** A 4K YouTube clip's sound, kept beside it as "<name>.m4a" (Android 9 can't store it inside the WebM). */
     private android.media.MediaPlayer sidePlayer;
+    private android.view.Surface bgSurface;
     private String vidUrl;
     /** The page's volume for a clip saved with its sound (0 to 0.6). Silent while the home screen isn't in front. */
     private float vidVol;
@@ -277,7 +280,9 @@ final class Home {
             java.util.Map<String, String> h = new java.util.HashMap<>();
             if (url.startsWith("https://")) h.put("User-Agent", "Offshore (TV home screen; https://github.com/offshoreupdates-web/offshore-tv)");
             mp.setDataSource(app, Uri.parse(url), h);
-            mp.setSurface(new android.view.Surface(tex.getSurfaceTexture()));
+            if (bgSurface != null) bgSurface.release();
+            bgSurface = new android.view.Surface(tex.getSurfaceTexture());
+            mp.setSurface(bgSurface);
             float v = visible ? vidVol : 0f;
             mp.setVolume(v, v);                                            // 0 unless the page turned the clip's sound on
             // Loops in the player itself: the clip starts over with no gap. (It used to stop at the end and the page
@@ -330,6 +335,7 @@ final class Home {
         if (player == null) return;
         try { player.release(); } catch (Exception ignored) { }
         player = null;
+        if (bgSurface != null) { bgSurface.release(); bgSurface = null; }
     }
 
     // ---- Live TV preview: the highlighted channel, muted, in a rounded window over the guide (like a cable box's).
@@ -395,7 +401,7 @@ final class Home {
     private void resumeBackground() {
         if (!pvPausedBg) return;
         pvPausedBg = false;
-        if (player != null && visible) try { player.start(); } catch (IllegalStateException ignored) { }
+        if (player != null && visible) try { player.start(); if (sidePlayer == null) startSideSound(vidUrl == null ? "" : vidUrl); } catch (IllegalStateException ignored) { }
     }
 
     private void previewStart() {
@@ -674,7 +680,7 @@ final class Home {
     static String slimFeed(String s) {
         if (s == null || !(s.contains("<rss") || s.contains("<feed") || s.contains("<rdf"))) return s;
         return s.replaceAll("(?s)<content:encoded>.*?</content:encoded>", "").replaceAll("(?s)<description>.*?</description>", "")
-                .replaceAll("(?s)<summary[^>]*>.*?</summary>", "").replaceAll("(?s)<content[ >][^<]*(?:<(?!/content>)[^<]*)*</content>", "")
+                .replaceAll("(?s)<summary[^>]*>.*?</summary>", "").replaceAll("(?s)<content[ >].*?</content>", "")
                 .replaceAll("(?s)<media:[^>]*?/>", "").replaceAll("(?s)<media:(\\w+)[^>]*>.*?</media:\\1>", "");
     }
     /** CISA's Known Exploited Vulnerabilities catalogue is ~1.8 MB of every CVE ever added; the page shows the newest few. */
@@ -1126,8 +1132,18 @@ final class Home {
 
     private static LocalSend share(final Context c) {
         if (share == null) share = new LocalSend(c, new LocalSend.Ui() {
+            // Called from LocalSend's network threads: Home (and its WebView) is only ever made and used on the main thread.
+            private void onMain(Runnable r) { if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) r.run(); else new android.os.Handler(android.os.Looper.getMainLooper()).post(r); }
             @Override
-            public void ask(String id, org.json.JSONObject r) {
+            public void ask(final String id, final org.json.JSONObject r) { onMain(new Runnable() { @Override public void run() { askNow(id, r); } }); }
+            @Override
+            public void showPin(final String pin, final String from) { onMain(new Runnable() { @Override public void run() { pinNow(pin, from); } }); }
+            @Override
+            public void done(final String id, final org.json.JSONObject result) { onMain(new Runnable() { @Override public void run() { get(c).pageJs("window.guestShareDone && guestShareDone(" + result + ")"); } }); }
+            @Override
+            public void message(final String text) { onMain(new Runnable() { @Override public void run() { get(c).pageJs("window.guestToast && guestToast(" + org.json.JSONObject.quote(text) + ")"); } }); }
+
+            private void askNow(String id, org.json.JSONObject r) {
                 Home h = get(c);
                 if (!h.visible && GuestService.running != null) {
                     GuestService.running.showUrgent(r.optString("from") + " wants to send files", "Press Home to accept or decline", "Receive from phones");
@@ -1135,8 +1151,7 @@ final class Home {
                 h.pageJs("window.guestShare && guestShare(" + org.json.JSONObject.quote(id) + "," + r + ")");
             }
 
-            @Override
-            public void showPin(String pin, String from) {
+            private void pinNow(String pin, String from) {
                 Home h = get(c);
                 if (!h.visible && GuestService.running != null) {             // over the app on screen, so it can be read
                     GuestService.running.showUrgent("LocalSend code: " + pin.substring(0, 3) + " " + pin.substring(3),
@@ -1145,15 +1160,6 @@ final class Home {
                 h.pageJs("window.guestSharePin && guestSharePin(" + org.json.JSONObject.quote(pin) + "," + org.json.JSONObject.quote(from) + ")");
             }
 
-            @Override
-            public void done(String id, org.json.JSONObject result) {
-                get(c).pageJs("window.guestShareDone && guestShareDone(" + result + ")");
-            }
-
-            @Override
-            public void message(String text) {
-                get(c).pageJs("window.guestToast && guestToast(" + org.json.JSONObject.quote(text) + ")");
-            }
         });
         return share;
     }
@@ -1787,10 +1793,21 @@ final class Home {
             final String h = u.getHost() == null ? "" : u.getHost().toLowerCase(java.util.Locale.US);
             boolean ok = RadioRelay.mine(url) || "https".equals(u.getScheme()) && h.contains(".") && u.getUserInfo() == null && !h.equals("localhost") && !h.endsWith(".local")
                 && !h.matches("(127|10|0)\\..*|192\\.168\\..*|169\\.254\\..*|172\\.(1[6-9]|2\\d|3[01])\\..*|\\[.*\\]");   // not this TV or the home network
-            main.post(new Runnable() {
-                @Override public void run() { if (ok) radioStart(url); else radioStop(true); }
-            });
-            return ok;
+            if (!ok || RadioRelay.mine(url)) {
+                main.post(new Runnable() { @Override public void run() { if (ok) radioStart(url); else radioStop(true); } });
+                return ok;
+            }
+            // A station's name is looked up first: one that leads to this TV or the home network isn't played.
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    boolean pub;
+                    try { pub = true; for (java.net.InetAddress a : java.net.InetAddress.getAllByName(h)) pub &= RadioRelay.isPublic(a); }
+                    catch (Exception e) { pub = false; }
+                    final boolean go = pub;
+                    main.post(new Runnable() { @Override public void run() { if (go) radioStart(url); else radioStop(true); } });
+                }
+            }, "radio-check").start();
+            return true;
         }
 
         /** An unencrypted (http://) station, passed on through RadioRelay: returns the local address to play, or "" if
@@ -1965,9 +1982,11 @@ final class Home {
             NET.execute(new Runnable() {
                 @Override
                 public void run() {
-                    String s = httpGet(url, "application/json, application/rss+xml, text/xml, */*", 3 << 20);
-                    // Lottery feeds keep their descriptions: the winning numbers are in them.
-                    answer(id, url.endsWith("/known_exploited_vulnerabilities.json") ? slimKev(s) : "feeds.feedblitz.com".equals(host) ? s : slimFeed(s));
+                    try {                                               // nothing in a feed may take the launcher down
+                        String s = httpGet(url, "application/json, application/rss+xml, text/xml, */*", 3 << 20);
+                        // Lottery feeds keep their descriptions: the winning numbers are in them.
+                        answer(id, url.endsWith("/known_exploited_vulnerabilities.json") ? slimKev(s) : "feeds.feedblitz.com".equals(host) ? s : slimFeed(s));
+                    } catch (Throwable t) { Log.w(TAG, "fetch " + host + ": " + t); answer(id, null); }
                 }
             });
         }
@@ -2009,9 +2028,10 @@ final class Home {
                         c.setReadTimeout(30000);
                         c.setRequestProperty("User-Agent", "Offshore/2.19 (personal TV launcher)");   // Wikimedia asks for one
                         java.io.InputStream in = c.getInputStream();
+                        if (!u.getHost().equals(c.getURL().getHost())) throw new java.io.IOException("redirected off-site");
                         ByteArrayOutputStream b = new ByteArrayOutputStream();
                         byte[] buf = new byte[16384];
-                        for (int n; (n = in.read(buf)) > 0 && b.size() < 12 << 20; ) b.write(buf, 0, n);
+                        for (int n; (n = in.read(buf)) > 0; ) { b.write(buf, 0, n); if (b.size() > 12 << 20) throw new java.io.IOException("too big"); }
                         in.close();
                         byte[] jpg = backdrop(b.toByteArray());
                         Nas nas = Nas.load(ctx);
@@ -2358,7 +2378,7 @@ final class Home {
 
         /** Join a Wi-Fi network: "ok", "short" (password under 8 characters) or "failed". */
         @JavascriptInterface
-        public String wifiJoin(String ssid, String password) { return devices().wifiJoin(ssid, password); }
+        public String wifiJoin(String ssid, String password) { return justPressedOk() ? devices().wifiJoin(ssid, password) : ""; }   // only after a real OK
 
         /** Sleep timer / Sleep now: the screen off through the Home-button service (Android 9's lock-screen action). */
         @JavascriptInterface
@@ -2517,7 +2537,7 @@ final class Home {
 
         @JavascriptInterface public String filesStorage() { return Files.storage(app); }
         @JavascriptInterface public String filesList(String path) { return Files.list(app, path); }
-        @JavascriptInterface public String filesOpen(String path) { return Files.open(app, path); }
+        @JavascriptInterface public String filesOpen(String path) { return justPressedOk() ? Files.open(app, path) : ""; }
 
         // Changing files only right after a real press of OK on the remote (a script can't press keys).
         @JavascriptInterface

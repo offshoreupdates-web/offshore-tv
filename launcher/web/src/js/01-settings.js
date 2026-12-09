@@ -129,7 +129,12 @@
                         lang: "en", tz: "auto", share: "off", artLookup: "on", updMode: "notify", updFreq: "weekly", updHour: 3,
                         alertsOn: "on", alertSound: "tone", bgMatch: "on", gameNotices: "on", lottoGames: [], lottoNotices: "on", liveCycle: 15, trackStyle: "rows", homeSun: "show", homeUv: "show", notifPos: "tc", tileAuto: "on", tileOrder: "used", custPin: "", updNotices: "quiet",
                         font: "system", accent: "blue", tint: "clear", focusStyle: "white", glass: "frosted", tileShape: "round", tileDim: "dim", focusFx: "lift", motion: "full", lite: "auto", wxFx: "on", kw: "media", kwWhere: "app", foxRead: "off", npFull: "button", homeClockStyle: "panel", vidQuality: "1080", vidSound: "on", vidKeep: "stream", vidClip: "", bgPhoto: "" };
-  var PREFS = Object.assign(JSON.parse(JSON.stringify(PREF_DEFAULTS)), load("prefs") || {});
+  var PREFS = JSON.parse(JSON.stringify(PREF_DEFAULTS)), savedPrefs = load("prefs");
+  if (savedPrefs && typeof savedPrefs === "object" && !Array.isArray(savedPrefs)) Object.keys(savedPrefs).forEach(function (k) {
+    // A saved value of the wrong kind (a damaged backup, an old sync) falls back to the default instead of stopping start-up.
+    if (!(k in PREF_DEFAULTS) || PREF_DEFAULTS[k] == null || typeof savedPrefs[k] === typeof PREF_DEFAULTS[k] && Array.isArray(savedPrefs[k]) === Array.isArray(PREF_DEFAULTS[k])) PREFS[k] = savedPrefs[k];
+  });
+  if (PREFS.sports === "on") PREFS.sports = "mine";        // older builds saved "on"
   // Live video quality is one setting now (1080p, or 4K): the old "auto" and the separate YouTube quality fold into it.
   if (PREFS.ytQuality === "4k" || PREFS.vidQuality === "4k") PREFS.vidQuality = "4k"; else PREFS.vidQuality = "1080";
   delete PREFS.ytQuality;

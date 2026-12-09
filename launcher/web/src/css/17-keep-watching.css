@@ -22,7 +22,7 @@
   .shelf:not(.active) .sh-face { filter: brightness(.82); }
   .sh-card.focus { z-index: 2; }
   .sh-card.focus .sh-face { transform: translateY(-6px) scale(1.1); }   /* the face lifts; the section label stays put */
-  .sh-card.focus .sh-face { border-color: rgba(255,255,255,.75); box-shadow: 0 22px 44px rgba(0,0,0,.5); filter: none; }
+  .sh-card.focus .sh-face { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 22px 44px rgba(0,0,0,.5); filter: none; }
   .focus-accent .sh-card.focus .sh-face { border-color: rgba(var(--accent-rgb),1); box-shadow: 0 0 0 3px rgba(var(--accent-rgb),.7), 0 22px 44px rgba(0,0,0,.5); }
   .fx-glow .sh-card.focus .sh-face { transform: none; }
   .calm .sh-card.focus .sh-face { transform: none; }
@@ -105,7 +105,5 @@
   .ch-foxsoul { background: linear-gradient(160deg, #5a2a86, #24103a); }
   .ch-livenow { background: linear-gradient(160deg, #c8202a, #6e0e14); }
   /* Over the shelf, the app's name and line step down a size (the cards keep theirs), so the trackers above keep room. */
-  .hero h1, .hero p { transition: font-size .3s var(--ease); }
   .has-shelf .hero h1 { font-size: 62px; letter-spacing: -1.2px; }
   .has-shelf .hero p { font-size: 27px; margin-top: 6px; -webkit-line-clamp: 1; }
-  .calm .hero h1, .calm .hero p, .lite .hero h1, .lite .hero p { transition: none; }

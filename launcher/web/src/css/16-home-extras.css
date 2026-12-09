@@ -51,6 +51,7 @@
   .light.lite .glass:not(.focus) { background: linear-gradient(180deg, #fbfbfd, #eef0f4); }
   .lite .tile::after { display: none; }
   .lite .tile { box-shadow: 0 8px 18px rgba(0,0,0,.4); transition-duration: .12s; }
+  .lite:not(.focus-accent):not(.fx-glow) .tile.focus:not(.moving) { box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 8px 18px rgba(0,0,0,.4); }
   .lite #wxfx { display: none; }
 
   /* Full-screen Now playing. */

@@ -35,7 +35,7 @@
     wake();
     if (shareReq && shareReq.id && app) app.shareAnswer(shareReq.id, false);
     shareReq = { id: id, pin: false };
-    shareFocus = 0;
+    shareFocus = 1;                                       // Decline first: a stray OK never accepts a stranger's files
     var what = r.photos === r.count ? r.count + (r.count === 1 ? " photo" : " photos")
              : r.videos === r.count ? r.count + (r.count === 1 ? " video" : " videos") : r.count + (r.count === 1 ? " file" : " files");
     var names = (r.names || []).map(esc).join(", ") + (r.count > 3 ? " and " + (r.count - 3) + " more" : "");

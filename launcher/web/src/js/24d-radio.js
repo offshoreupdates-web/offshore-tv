@@ -159,13 +159,14 @@
         list = mine.concat(list.filter(function (x) { return x.st.indexOf(h.state) !== 0; }));
       }
       RD.lists[k.id] = list;
-    }, function () { RD.lists[k.id] = null; RD.fail = true; }).then(function () { RD.busy[k.id] = false; rdRefresh(); });
+    }, function () { RD.lists[k.id] = null; RD.fail = true; }).catch(function () { RD.fail = true; }).then(function () { RD.busy[k.id] = false; rdRefresh(); });
   }
   function rdSearch(q) {
     RD.q = q; RD.lists.search = null; RD.busy.search = true;
+    var seq = RD.searchSeq = (RD.searchSeq || 0) + 1;      // only the newest search's answer is shown
     rdGet("stations/search?name=" + encodeURIComponent(q) + "&hidebroken=true&order=clickcount&reverse=true&limit=60").then(function (j) {
-      RD.lists.search = rdClean(j.map(rdSt));            // search reaches every country
-    }, function () { RD.lists.search = []; RD.fail = true; }).then(function () { RD.busy.search = false; rdRefresh(); });
+      if (seq === RD.searchSeq) RD.lists.search = rdClean(j.map(rdSt));   // search reaches every country
+    }, function () { if (seq === RD.searchSeq) RD.lists.search = []; RD.fail = true; }).catch(function () { RD.fail = true; }).then(function () { if (seq === RD.searchSeq) { RD.busy.search = false; rdRefresh(); } });
   }
 
   function rdBuild() {
