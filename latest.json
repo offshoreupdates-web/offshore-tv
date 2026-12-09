@@ -1,15 +1,13 @@
 {
-  "version": "0.20",
+  "version": "0.21",
   "notes": [
-    "Trackers, redesigned: your teams, the lottery and events in tidy columns on the home screen, with league logos and the next game, record and standing at a glance",
-    "Live now works like RedZone: one game at a time, jumping to a score, a team in the red zone, overtime or a close finish, for every league",
-    "Lottery: Powerball, Mega Millions and your state's games (Pennsylvania's from the PA Lottery), with the numbers, the next jackpot and when it's drawn. Settings › Sports, lottery & events",
-    "Events: count down to an event from its website, added from your phone. Next year's date shows up by itself, and a 50/50 raffle the page links to shows its jackpot",
-    "Trackers style: thin rows on the photo (the default, it covers the least), glass widgets, one panel or pills",
-    "Sunrise, sunset and the UV index sit in the clock panel, next to air quality",
-    "Your MLB team shows its record, standing, last game and spring training through the offseason, and NFL teams no longer say “Season over” by mistake",
-    "Keep watching: the app's name steps down a size over the row so the trackers keep their room, and Kodi titles no longer show formatting codes"
+    "Live TV: a live preview of the channel you're on, muted, at the top right of the guide, beside the show's title, time and description, like a cable box. Settings › Live TV turns it off",
+    "Live TV search: type part of a channel's name and the guide shows the matches, best first",
+    "Live TV puts your local stations and the networks everyone knows first (ABC, CBS, CNN, ESPN, HGTV…), and “your country only” now works with playlists that mark the country in each channel's id",
+    "Live TV guide, polished: larger text for the sofa, clean channel names with an HD or 4K badge, a clear focus ring, the guide moving on by itself, and clearer hints",
+    "Fixes Live TV playing the wrong channel after a playlist was read again, Favorites moving the wrong way, and slowdowns with very large playlists",
+    "Fixes from a full check-up: receiving from phones no longer gets stuck on “busy” (and Decline is highlighted first), the clock and weather keep going after a hiccup, weather warnings stay up when the weather service has an outage, Live now follows your “switches games” setting, and a clearer highlight on the home screen"
   ],
-  "apk": "https://offshoreupdates-web.github.io/offshore-tv/offshore-0.20.apk",
-  "sha256": "b9649526d642926020b0f6684336a857d68e1d7b37f351f211f33fb87795aee8"
+  "apk": "https://offshoreupdates-web.github.io/offshore-tv/offshore-0.21.apk",
+  "sha256": "c16c54171316f5fe1152c1e2f123487acd53791293bdc6f67481758553a74529"
 }
