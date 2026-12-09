@@ -11,6 +11,7 @@
   // A spread of the best collections, live and still.
   var BG_FEATURED = ["vid:waves", "vid:fire", "vid:aurora", "vid:world", "vid:reef", "vid:snowfall", "cat:space", "vid:seasonal", "time", "cat:aurora"];
 
+  function bgpImg(u) { return /^img\/[\w.-]+$/.test(String(u)) ? String(u) : safeImg(u); }   // safeImg, plus the built-in photos
   function bgpSized(u, px) { return /^https:\/\/upload\.wikimedia\.org\/.*\/\d+px-/.test(u) ? u.replace(/\/\d+px-/, "/" + px + "px-") : u; }
   function bgpClipThumb(v) {
     if (!v) return "";
@@ -44,10 +45,6 @@
   }
 
   // The groups down the left: [{ name, icon, cards }] with section headings ({ head }) between.
-  var BG_ICONS = { "Beaches & tropical": "🏝", "Underwater & sea life": "🐠", "Wildlife & animals": "🦁", "Nature": "🌲", "Weather": "⛅", "Sky & space": "🌌",
-    "Cities": "🌃", "Aerial world tour": "🌍", "National parks & wonders": "🏞", "Scenic drives & trains": "🚆", "Sports": "🏟", "Cozy": "🔥",
-    "Abstract & art": "🎨", "Holidays & seasons": "🎄", "Beach & ocean": "🌊", "Cities & landmarks": "🏛", "Art & museums": "🖼", "Around 1900 in colour": "📷",
-    "Cars & boats": "⛵" };
   function bgpBuild() {
     var out = [], seen = {};
     var add = function (name, icon, cards) { cards = cards.filter(function (c) { return c; }); if (cards.length) out.push({ name: name, icon: icon, cards: cards }); };
@@ -58,13 +55,13 @@
     mine = mine.filter(function (c) { if (!c || seen[c.bg]) return false; seen[c.bg] = true; return true; });
     add("Yours", "★", mine);
     add("Featured", "✦", BG_FEATURED.map(bgpCard));
-    add("Beach photos", "🏖", PREF_ROWS.filter(function (r) { return r.key === "bg"; })[0].opts.map(bgpCardSet));
+    add("Beach photos", "", PREF_ROWS.filter(function (r) { return r.key === "bg"; })[0].opts.map(bgpCardSet));
     out.push({ head: "Live video" });
-    VID_GROUPS.forEach(function (g) { add(g, BG_ICONS[g] || "▶", VID_TOPICS.filter(function (c) { return c.group === g; }).map(bgpCardVid)); });
+    VID_GROUPS.forEach(function (g) { add(g, "", VID_TOPICS.filter(function (c) { return c.group === g; }).map(bgpCardVid)); });
     out.push({ head: "Photos" });
-    BG_GROUPS.forEach(function (g) { add(g, BG_ICONS[g] || "▣", BG_TOPICS.filter(function (c) { return c.group === g; }).map(bgpCardCat)); });
+    BG_GROUPS.forEach(function (g) { add(g, "", BG_TOPICS.filter(function (c) { return c.group === g; }).map(bgpCardCat)); });
     out.push({ head: "More" });
-    add("Search & options", "⋯", [{ kind: "more", act: "search", name: "Search photos", sub: "Every free source" },
+    add("Search & options", "", [{ kind: "more", act: "search", name: "Search photos", sub: "Every free source" },
                  { kind: "more", act: "vidsearch", name: "Search videos", sub: "Wikimedia and NASA" },
                  { kind: "more", act: "ytsearch", name: "YouTube", sub: "Search, or paste a link" },
                  { kind: "more", act: "nas", name: "Network folder", sub: nasReady() ? "Photos from your NAS" : "On the TV" },
@@ -150,7 +147,7 @@
     var el = document.getElementById("bgPv");
     if (!p) { el.style.backgroundImage = ""; el.innerHTML = ""; return; }
     var still = p[0] === "vid" ? p[2] : p[1];
-    el.style.backgroundImage = still ? "url(" + JSON.stringify(safeImg(still)) + ")" : "";
+    el.style.backgroundImage = still ? "url(" + JSON.stringify(bgpImg(still)) + ")" : "";
     el.innerHTML = p[0] === "vid" ? '<i class="lt-pvlive">LIVE</i>' : "";
     // A clip plays after a short pause on it (scrolling past doesn't start the player).
     BGP.pv.start = null;
@@ -245,12 +242,12 @@
         : focus.kind === "more" ? "OK opens." : "OK shows its " + (focus.kind === "vid" ? "clips" : "photos") + ": keep one, or let them change.") + "</span>";
     else info.innerHTML = "<b>" + esc(g.name || "") + '</b><span class="lt-desc">▶ or OK to look through ' + (g.cards ? g.cards.length : 0) + (g.cards && g.cards[0] && g.cards[0].kind === "more" ? " options." : " collections.") + "</span>";
     bgpPvSet(focus && focus.kind !== "more" ? focus : BGP.side === "groups" && g.cards ? g.cards[0] : null);
-    document.getElementById("bgFoot").innerHTML = BGP.side === "groups" ? "▲ ▼ choose · ▶ or OK into the list · Back closes"
-      : BGP.set ? "▲ ▼ choose · OK sets it · ◀ or Back to the collections" : "▲ ▼ choose · OK opens · ◀ to the groups · Back closes";
+    document.getElementById("bgFoot").innerHTML = footKeys(BGP.side === "groups" ? "▲ ▼ choose · ▶ or OK into the list · Back closes"
+      : BGP.set ? "▲ ▼ choose · OK sets it · ◀ or Back to the collections" : "▲ ▼ choose · OK opens · ◀ to the groups · Back closes");
   }
   function bgpRowHtml(x, foc, th, glyph) {
     return '<div class="bg-r' + (foc ? " focus" : "") + (x.on ? " on" : "") + '"><span class="bg-th"' +
-           (th ? ' style="background-image:url(' + esc(JSON.stringify(safeImg(th))) + ')"' : "") + ">" + (glyph ? "<b>" + esc(glyph) + "</b>" : "") +
+           (th ? ' style="background-image:url(' + esc(JSON.stringify(bgpImg(th))) + ')"' : "") + ">" + (glyph ? "<b>" + esc(glyph) + "</b>" : "") +
            (x.kind === "vid" || (BGP.set && BGP.set.kind === "vid" && !x.all) ? '<i>LIVE</i>' : "") + '</span><span class="bg-tx"><span class="bg-n">' + esc(x.name) +
            '</span><small>' + esc(x.sub || "") + "</small></span>" + (x.on ? '<span class="bg-ok">✓</span>' : "") + "</div>";
   }
@@ -271,7 +268,7 @@
   function bgGalBack() {                                  // to the Settings folder that holds Backgrounds
     var g = groupOf("bg");
     BGP.rows = null; BGP.from = ""; BGP.set = null;
-    if (g) { custMode = "g:" + g.id; custRow = Math.max(0, g.keys.indexOf("bg")); }
+    if (g) { custMode = "g:" + g.id; custRow = rowIndex("bg"); }
     else { custMode = "main"; custRow = 0; }
     renderCustom();
   }

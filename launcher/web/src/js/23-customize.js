@@ -33,11 +33,41 @@
     GROUPS.sort(function (a, b) { return a.label.toLowerCase() < b.label.toLowerCase() ? -1 : 1; });
     GROUPS.forEach(function (g) { if (!g.fixed) g.keys.sort(function (a, b) { return lab(a) < lab(b) ? -1 : lab(a) > lab(b) ? 1 : 0; }); });
   })();
+  // Inside a folder: short sections in a sensible order, like a phone's Settings (rows not listed here, new ones, go
+  // at the end of the last section, A to Z).
+  var GROUP_SECTIONS = {
+    look: [["Theme", ["theme", "accent", "font", "lite"]], ["Glass", ["glass", "tint"]], ["Highlight", ["focusStyle", "focusFx", "tileShape", "tileDim"]],
+           ["Background", ["bg", "speed", "wxFx"]], ["Motion", ["motion", "npFull"]]],
+    info: [["Layout", ["homeLayout", "homeHero", "homeBar", "homeHint", "edges"]],
+           ["Clock & weather", ["homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "homeSun", "homeUv"]],
+           ["Beach & scores", ["homeInfo", "homeInfoSize", "beach", "trackStyle"]], ["Apps", ["g:kw", "cards", "tileAuto", "tileOrder", "hiddenTiles"]]],
+    saver: [["When", ["ambient", "ssStyle"]], ["Layout", ["ssLayout", "ssSize"]], ["What it shows", ["ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"]]],
+    notif: [["Alerts", ["alertsOn", "alertSound", "webhook"]], ["Pop-ups", ["gameNotices", "lottoNotices", "updNotices", "notifPos", "pauseN"]]],
+    media: [["Music", ["music", "artLookup", "soundOut"]], ["Sounds", ["sounds", "notifySound", "sleep", "soundFind", "soundMine"]]],
+    sport: [["Sports", ["sports", "leagues", "teams", "liveCycle"]], ["Lottery & events", ["lottoGames", "events"]]],
+    net: [["Network", ["netSettings", "speedTest"]], ["Storage", ["filesOpen", "nasFolder", "storage"]]],
+    tv: [["This TV", ["room", "location"]], ["Region", ["lang", "tz", "units", "clock"]]],
+    upd: [["Updates", ["updOffshore", "updAuto", "updother", "whatsnew"]], ["About", ["about", "setupReplay", "reset"]]]
+  };
+  GROUPS.forEach(function (g) {
+    var secs = GROUP_SECTIONS[g.id];
+    if (!secs) return;
+    g.sections = secs.map(function (s) { return [s[0], s[1].filter(function (k) { return g.keys.indexOf(k) >= 0; })]; });
+    var placed = [].concat.apply([], g.sections.map(function (s) { return s[1]; }));
+    g.sections[g.sections.length - 1][1] = g.sections[g.sections.length - 1][1].concat(g.keys.filter(function (k) { return placed.indexOf(k) < 0; }));
+    g.sections = g.sections.filter(function (s) { return s[1].length; });
+    g.keys = [].concat.apply([], g.sections.map(function (s) { return s[1]; }));
+  });
+  function rowIndex(key) { return Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf(key)); }   // in the list custMode shows
   function groupOf(key) { return GROUPS.filter(function (g) { return g.keys && g.keys.indexOf(key) >= 0; })[0]; }
   function viewRows() {                                    // the PREF_ROWS (or folders) the current list shows
     if (custMode.indexOf("g:") === 0) {
       var g = GROUPS.filter(function (x) { return "g:" + x.id === custMode; })[0];
-      return g.keys.map(function (k) { return k.indexOf("g:") === 0 ? folderRow(k) : rowOf(k); });
+      var one = function (k) { return k.indexOf("g:") === 0 ? folderRow(k) : rowOf(k); };
+      if (!g.sections) return g.keys.map(one);
+      var rows = [];
+      g.sections.forEach(function (s) { rows.push({ head: true, label: s[0] }); s[1].forEach(function (k) { rows.push(one(k)); }); });
+      return rows;
     }
     // The first list: folders in five plain sections, so there's less to take in at once.
     var out = [];
@@ -928,7 +958,7 @@
     taskWatch();
     if (/^bg(photos|live|clips|pics)?$/.test(custMode) && !previewing) { previewing = true; document.body.classList.add("previewing"); previewBg(custRows()[custRow]); }
     else if (!/^bg(photos|live|clips|pics)?$/.test(custMode)) endPreview();
-    var rows = custRows(), box = document.getElementById("crows"), VIS = custMode === "main" ? 13 : 8;   // main: folders, section names and Save
+    var rows = custRows(), box = document.getElementById("crows"), VIS = 14;   // as many as fit (drawn, then one fewer while they overflow)
     if (rows[custRow] && rows[custRow].none) {                // headings and notes are never focused
       var nx = rows.map(function (r) { return !r.none; }).indexOf(true, custRow);
       if (nx < 0) nx = rows.map(function (r) { return !r.none; }).lastIndexOf(true);
@@ -951,7 +981,8 @@
     foot.innerHTML = '<div class="fh"></div><div class="fk"></div>';
     var lists = custMode === "main" || grp;                // explanations belong to settings lists, not pads and keyboards
     foot.firstChild.textContent = lists && cur.help && HELP[cur.help] ? T(HELP[cur.help]) : cur.note ? T(cur.note) : "";   // a row may explain itself
-    foot.lastChild.textContent = grp ? "▲ ▼ choose · ◀ ▶ change · Back" : custMode === "bglive" && !vidGroup ? "▲ ▼ choose · OK opens a group · Back" : CUST_FOOT[custMode];
+    foot.lastChild.innerHTML = footKeys(grp ? "▲ ▼ choose · ◀ ▶ change · Back" : custMode === "bglive" && !vidGroup ? "▲ ▼ choose · OK opens a group · Back" : CUST_FOOT[custMode] || "");
+    document.getElementById("ccrumb").textContent = custMode === "main" ? "" : T(custParent());
     box.innerHTML = "";
     if (custMode === "speed") { box.appendChild(speedCard()); return; }   // its own card, not a list
     if (custMode === "plex" && PLEX.code) { box.appendChild(plexCard()); plexPoll(); return; }   // the sign-in code, big
@@ -992,13 +1023,34 @@
     // More above or below: the list fades out at that edge (no "more" rows taking space).
     for (; VIS > 3; VIS--) {
       start = Math.max(0, Math.min(custRow - Math.min(3, VIS - 2), rows.length - VIS));
-      drawRows(start, VIS);
+      drawRows(rows, start, VIS);
       if (box.scrollHeight <= box.clientHeight + 2) break;
     }
-    if (VIS <= 3) drawRows(start, VIS);
+    if (VIS <= 3) drawRows(rows, start, VIS);
   }
-  function drawRows(start, VIS) {
-    var rows = custRows(), box = document.getElementById("crows");
+  // Where Back goes from this page, shown small above its title ("Settings", or the folder it's in).
+  var CUST_PARENT = { ssItem: "Layout", sndres: "Find sounds online", snddo: "Find sounds online", livephone: "Live TV", livedel: "Live TV",
+                      livehidden: "Live TV", notice: "Notifications", calphone: "Calendar", calnew: "Calendar", btdev: "Bluetooth devices" };
+  function custParent() {
+    if (dockEntry) return "";                             // opened from the bottom bar: Back closes it
+    if (CUST_PARENT[custMode]) return CUST_PARENT[custMode];
+    var gp = custMode.indexOf("g:") === 0 ? GROUPS.filter(function (x) { return "g:" + x.id === custMode; })[0] : null;
+    if (gp) return gp.parent ? GROUPS.filter(function (x) { return x.id === gp.parent; })[0].label : "Settings";
+    var holder = GROUPS.filter(function (g) { return g.keys.some(function (k) { var r = rowOf(k); return r && r.link && (r.link === custMode || (r.link === "bg" && /^bg/.test(custMode))); }); })[0];
+    return holder ? holder.label : "Settings";
+  }
+  // The remote's keys at the bottom, drawn as key caps like the home screen's help line: "▲ ▼ choose · OK opens · Back".
+  function footKeys(s) {
+    return String(s).split(" · ").map(function (part) {
+      var m = /^((?:[▲▼◀▶☰] ?)+|OK|Back)(?: (.*))?$/.exec(part);
+      if (!m) return '<span class="kt">' + esc(part) + "</span>";   // plain words: these may wrap
+      var key = m[1] === "Back" ? "↩" : m[1].replace(/ /g, "");
+      var what = m[2] || (m[1] === "Back" ? "back" : m[1] === "OK" ? "select" : "");
+      return '<span class="kc"><kbd>' + esc(key) + "</kbd>" + esc(what) + "</span>";
+    }).join("");
+  }
+  function drawRows(rows, start, VIS) {
+    var box = document.getElementById("crows");
     box.innerHTML = "";
     box.classList.toggle("fade-top", start > 0);
     box.classList.toggle("fade-bot", start + VIS < rows.length);
@@ -1087,7 +1139,7 @@
     if (key === "livetv") { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf("g:livetv")); return; }
     if (key === "tasks") { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf("g:tasks")); return; }
     var g = groupOf(key);
-    if (g) { custMode = "g:" + g.id; custRow = Math.max(0, g.keys.indexOf(key)); }
+    if (g) { custMode = "g:" + g.id; custRow = rowIndex(key); }
     else { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf(key)); }
   }
   function custNav(action) {

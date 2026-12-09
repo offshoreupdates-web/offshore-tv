@@ -12,7 +12,7 @@
     document.getElementById("saTitle").textContent = title;
     document.getElementById("saSub").innerHTML = sub;
     document.getElementById("saActs").style.display = buttons ? "" : "none";
-    document.getElementById("saFoot").textContent = foot;
+    document.getElementById("saFoot").innerHTML = footKeys(foot);
     document.getElementById("shareAsk").classList.add("open");
     document.getElementById("sysdim").classList.add("open");
     document.body.classList.add("asking");                          // other open panels step aside until it's answered
@@ -309,11 +309,11 @@
     if (FM.clip && !FM.busy) info = (FM.clip.move ? "Moving " : "Copying ") + FM.clip.name + "  ·  go to the folder you want, then ▶ and Paste here";
     if (FM.busy) info = FM.busy;
     document.getElementById("fmInfo").textContent = info;
-    document.getElementById("fmFoot").textContent = FM.side === "places" ? "▲ ▼ choose a place · ▶ or OK its files · Back to close"
+    document.getElementById("fmFoot").innerHTML = footKeys(FM.side === "places" ? "▲ ▼ choose a place · ▶ or OK its files · Back to close"
       : fmPlaceKind() === "nasSetup" ? "OK opens the network folder settings · ◀ places · Back to close"
       : FM.li === -1 ? "◀ ▶ change the sort · ▼ the files · " + (FM.clip ? "OK to paste here · " : "") + "Back to close"
-      : "▲ ▼ choose · OK opens · ▶ options · ◀ places · Back " + (FM.path !== FM.root ? "goes up a folder" : "to close");
-    if (FM.pop) document.getElementById("fmFoot").textContent = FM.pop.kind === "rename" ? "Arrows choose · OK types · ✓ saves · Back cancels" : "▲ ▼ choose · OK select · Back to cancel";
+      : "▲ ▼ choose · OK opens · ▶ options · ◀ places · Back " + (FM.path !== FM.root ? "goes up a folder" : "to close"));
+    if (FM.pop) document.getElementById("fmFoot").innerHTML = footKeys(FM.pop.kind === "rename" ? "Arrows choose · OK types · ✓ saves · Back cancels" : "▲ ▼ choose · OK select · Back to cancel");
     renderFmPop();
   }
   function renderFmPop() {

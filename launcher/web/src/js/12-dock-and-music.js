@@ -276,7 +276,7 @@
       });
       actsEl.appendChild(rowEl);
     });
-    document.getElementById("dcFoot").textContent = foot;
+    document.getElementById("dcFoot").innerHTML = footKeys(foot);
     document.getElementById("dcard").classList.add("open");
     document.getElementById("sysdim").classList.add("open");
   }

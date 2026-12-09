@@ -270,8 +270,8 @@
     if (focus) info.innerHTML = "<b>" + esc(focus.n) + '</b><span class="lt-time">' + esc([focus.loc || "", focus.t, focus.br ? focus.br + " kbps" : ""].filter(Boolean).join(" · ")) + "</span>";
     else if (g.id === "near") info.innerHTML = '<span class="lt-time">FM and AM stations within about 60 miles of ' + esc((rdHere() || {}).city || "you") + ", most listened first. Your location is in Settings › Location.</span>";
     else info.innerHTML = '<span class="lt-time">Free radio from stations\' own streams, listed by Radio Browser (radio-browser.info). ☰ on a station adds it to Favorites.</span>';
-    document.getElementById("rdFoot").textContent = RD.pop ? "▲ ▼ choose · OK select · Back to cancel" :
-      RD.side === "list" ? "▲ ▼ stations · OK " + (focus && rdPlaying(focus) ? "stops" : "plays") + " · ☰ favorite · Back" : "▲ ▼ choose · OK or ▶ the stations · Back closes" + (RD.now ? " (the radio keeps playing)" : "");
+    document.getElementById("rdFoot").innerHTML = footKeys(RD.pop ? "▲ ▼ choose · OK select · Back to cancel" :
+      RD.side === "list" ? "▲ ▼ stations · OK " + (focus && rdPlaying(focus) ? "stops" : "plays") + " · ☰ favorite · Back" : "▲ ▼ choose · OK or ▶ the stations · Back closes" + (RD.now ? " (the radio keeps playing)" : ""));
     var box = document.getElementById("rdPop");
     document.getElementById("radio").classList.toggle("popping", !!RD.pop);
     box.classList.toggle("open", !!RD.pop);

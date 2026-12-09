@@ -390,9 +390,9 @@
       (focusChan.local ? " · " + esc(focusChan.local) + " station" : "") + " · plays in VLC</span>";
     else info.innerHTML = '<span class="lt-time">Your channels, sorted like cable. ▶ into the guide, OK watches, ☰ on a channel adds it to Favorites.</span>';
     ltPreviewFor(LT.side === "list" && !LT.pop && !LT.away && !ambient ? focusChan : null);   // not over the options card
-    document.getElementById("ltFoot").textContent = LT.pop && LT.pop.kb ? "Arrows choose · OK types · ✓ shows the channels · Back closes the keyboard" :
+    document.getElementById("ltFoot").innerHTML = footKeys(LT.pop && LT.pop.kb ? "Arrows choose · OK types · ✓ shows the channels · Back closes the keyboard" :
       LT.pop ? "▲ ▼ choose · OK select · Back cancels" :
-      LT.side === "list" ? "▲ ▼ channel · ◀ ▶ time · OK watch · ☰ options · Back to groups" : "▲ ▼ browse · ▶ or OK opens the guide · Back closes";
+      LT.side === "list" ? "▲ ▼ channel · ◀ ▶ time · OK watch · ☰ options · Back to groups" : "▲ ▼ browse · ▶ or OK opens the guide · Back closes");
     var box = document.getElementById("ltPop");
     document.getElementById("livetv").classList.toggle("popping", !!LT.pop);
     box.classList.toggle("open", !!LT.pop);
