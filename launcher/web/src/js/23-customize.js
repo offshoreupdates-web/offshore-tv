@@ -801,7 +801,7 @@
       allCats().slice().sort(function (a, b) { return gix(a) - gix(b); }).forEach(function (c) {   // grouped, like Live video
         var g = c.group || "Your searches";
         if (g !== lastG) { lastG = g; rows.push({ label: g, act: true, head: true, none: true }); }
-        var n = catPhotos(c.id), j = bgJobs[c.id], on = PREFS.bg === "cat:" + c.id;
+        var n = catSaved(c.id), j = bgJobs[c.id], on = PREFS.bg === "cat:" + c.id;
         rows.push({ label: c.name, act: true, bg: "cat:" + c.id, cat: c, sets: true,
                     value: (on ? "✓  " : "") + (j ? "Downloading " + j.done + " of " + (j.total || BG_PER) : n ? (on && pinnedPhoto("cat:" + c.id) >= 0 ? "One photo" : n.length + " photos") + "  ›" : "Download") });
       });
@@ -813,7 +813,7 @@
       rows.push({ label: "Network folder (NAS)", act: true, id: "nas",
                   value: !nasReady() ? "On the TV" : (PREFS.bg === "nas" ? "✓  " : "") + (ni.host ? (ni.type || "smb").toUpperCase() + " · " + (nasState || ni.host) : "Set up  ›") });
       rows.push({ label: "Search for photos…", value: "All free sources  ›", act: true, id: "search" });
-      if (allCats().some(function (c) { return catPhotos(c.id); })) rows.push({ label: "Delete downloaded photos", value: "›", act: true, id: "bgdelete" });
+      if (allCats().some(function (c) { return catSaved(c.id); })) rows.push({ label: "Delete downloaded photos", value: "›", act: true, id: "bgdelete" });
       return rows;
     }
     if (custMode === "nas") return nasRows();
@@ -826,8 +826,8 @@
       return vd.length ? vd : [{ label: "Nothing to forget", act: true, none: true }];
     }
     if (custMode === "bgdelete") {
-      var d = allCats().filter(function (c) { return catPhotos(c.id); }).map(function (c) {
-        return { label: c.name, value: catPhotos(c.id).length + " photos", act: true, del: c.id };
+      var d = allCats().filter(function (c) { return catSaved(c.id); }).map(function (c) {
+        return { label: c.name, value: catSaved(c.id).length + " photos", act: true, del: c.id };
       });
       return d.length ? d : [{ label: "Nothing downloaded", act: true, none: true }];
     }
@@ -922,7 +922,8 @@
   }
   function renderCustom() {
     homePickShow();
-    if (custMode === "homeLayout") return;           // the chooser along the bottom replaces the list
+    bgGalShow();
+    if (custMode === "homeLayout" || custMode === "bggal") return;   // the chooser / gallery along the bottom replaces the list
     layoutPreview();
     taskWatch();
     if (/^bg(photos|live|clips|pics)?$/.test(custMode) && !previewing) { previewing = true; document.body.classList.add("previewing"); previewBg(custRows()[custRow]); }
@@ -1052,6 +1053,7 @@
     custRow = 0;
     custMode = "main";
     custSnapshot = JSON.parse(JSON.stringify(PREFS));   // Discard puts this back
+    BGP.rows = null; BGP.from = ""; BGP.set = null;      // Backgrounds starts fresh
     custDirty = false;
     if (!skipPin && (load("prefs") || {}).custPin) { custMode = "pinask"; padIdx = 0; padZip = ""; }   // Security & privacy > Settings PIN
     renderCustom();
@@ -1059,9 +1061,11 @@
   }
   function closeCustom() {
     custOpen = false;
+    BGP.from = "";
     if ((CALPHONE || EVPHONE) && app && app.calPhoneStop) { app.calPhoneStop(); CALPHONE = EVPHONE = null; }   // the phone link never outlives its screen
     if (app && app.devicesIdle) app.devicesIdle();          // stop listening for Bluetooth and Wi-Fi scans
     homePickShow();
+    bgGalShow();
     layoutPreview();
     taskWatch();
     endPreview();
@@ -1088,6 +1092,10 @@
   }
   function custNav(action) {
     if (custMode === "homeLayout") { homePickNav(action); return; }                         // undoes, then back to setup if from there
+    if (custMode === "bggal") { bgGalNav(action); return; }
+    if (action === "back" && BGP.from && custMode === BGP.from && (custMode !== "bglive" || !vidGroup)) {   // a list the gallery opened: back to it
+      BGP.from = ""; custMode = "bggal"; renderCustom(); return;
+    }
     if (SU.away && action === "back" && custMode === SU.awayMode) { suReturn(); return; }   // back to the setup screen
     var rows = custRows();
     if (custMode === "zip" || custMode === "pinset" || custMode === "pinask") {   // number pad: 3 columns
@@ -1344,7 +1352,7 @@
           previewBg(crs[custRow]);
         }
         else if (custMode === "bgphotos" && rb.sets) {               // a photo set: its own page (take turns, or one photo)
-          if (rb.cat && !rb.cat.local && !catPhotos(rb.cat.id) && !bgJobs[rb.cat.id]) { downloadCat(rb.cat); toast("Downloading " + rb.cat.name + " photos…"); }
+          if (rb.cat && !rb.cat.local && !catSaved(rb.cat.id) && !bgJobs[rb.cat.id]) { downloadCat(rb.cat); toast("Downloading " + rb.cat.name + " photos…"); }
           picSet = rb.bg; custMode = "bgpics";
           var prs = custRows(), pUse = prs.map(function (r) { return r.value; }).indexOf("✓");
           custRow = pUse >= 0 ? pUse : 0;
@@ -1409,7 +1417,7 @@
           if (custMode === "bgclips") toast(picked ? "This clip stays on, looping" : "The whole set, a new clip every " + liveEveryText());
         }
         else if (rb.bg) {
-          if (rb.cat && !rb.cat.local && !catPhotos(rb.cat.id) && !bgJobs[rb.cat.id]) { downloadCat(rb.cat); toast("Downloading " + rb.cat.name + " photos…"); }
+          if (rb.cat && !rb.cat.local && !catSaved(rb.cat.id) && !bgJobs[rb.cat.id]) { downloadCat(rb.cat); toast("Downloading " + rb.cat.name + " photos…"); }
           PREFS.bg = rb.bg;
           applyPrefs("bg"); keepBg();
         }
@@ -1512,7 +1520,7 @@
       else if (pr.key === "save") { if (action === "ok") savePrefs(); }
       else if (pr.key === "delrecv") { if (action === "ok") { deleteReceived(); } }
       else if (pr.action) { if (action === "ok") { PREFS = JSON.parse(JSON.stringify(PREF_DEFAULTS)); applyPrefs(null); custDirty = true; toast("Defaults restored · Save settings to keep them"); } }
-      else if (pr.link) { if (action !== "left") { custMode = pr.link; custRow = 0; if (pr.link === "teams") loadTeams(); } }
+      else if (pr.link) { if (action !== "left") { custMode = pr.link === "bg" ? "bggal" : pr.link; custRow = 0; if (pr.link === "teams") loadTeams(); } }
       else {
         var v = prefValue(pr), n = pr.opts.length;
         v = action === "left" ? (v + n - 1) % n : (v + 1) % n;   // ◀ back, ▶ or OK forward

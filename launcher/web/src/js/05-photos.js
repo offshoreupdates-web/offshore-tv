@@ -84,13 +84,13 @@
   // One photo instead of the whole set (Backgrounds › Photos › a set › Keep one photo): PREFS.bgPhoto is
   // "<set>|<photo address>". "" takes turns through the set at the photo speed, as before. A kept photo stays put
   // all day (it doesn't follow the time of day, since you chose it).
-  function photoKey(set, ph) { return set + "|" + ph.u; }
+  function photoKey(set, ph) { return set + "|" + (ph.f || ph.u); }   // by name: the same photo once it's saved on the TV
   function pinnedPhoto(set) {                            // the kept photo's place in its set, or -1 (take turns)
     var k = PREFS.bgPhoto || "";
     if (!set || set === "time" || k.indexOf(set + "|") !== 0) return -1;
     var list = set === "nas" ? (NASLIST.length ? photoList("nas") : null) : set.indexOf("cat:") === 0 ? catPhotos(set.slice(4)) : SETS[set] ? photoList(set) : null;
     if (!list) return -1;
-    for (var i = 0; i < list.length; i++) if (photoKey(set, list[i]) === k) return i;
+    for (var i = 0; i < list.length; i++) if (photoKey(set, list[i]) === k || set + "|" + list[i].u === k) return i;   // (older: by address)
     return -1;
   }
   function photoEveryText() { var v = +PREFS.speed || 45; return v < 60 ? v + " seconds" : v === 60 ? "minute" : Math.round(v / 60) + " minutes"; }

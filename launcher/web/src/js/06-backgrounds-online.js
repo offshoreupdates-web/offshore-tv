@@ -69,7 +69,17 @@
   function allCats() {                                   // + "Shared photos", made from photos phones sent (Receive from phones)
     return BG_TOPICS.concat(myCats(), catPhotos("shared") ? [{ id: "shared", name: "Shared photos", local: true }] : []);
   }
+  function catList(cat) {
+    var have = catPhotos(cat.id);
+    if (have || cat.local) return Promise.resolve(have || []);
+    return catSearch(cat).then(function (list) {
+      var photos = list.map(function (p) { return { u: p.url, f: (p.t || "").replace(/^File:/, ""), a: p.a, l: p.l, s: p.s || "" }; });
+      if (photos.length && !catPhotos(cat.id)) save("bgset:" + cat.id, { t: Date.now(), remote: true, photos: photos });
+      return catPhotos(cat.id) || [];
+    });
+  }
   function catOf(id) { return allCats().filter(function (c) { return c.id === id; })[0]; }
+  function catSaved(id) { var s = load("bgset:" + id); return s && !s.remote && Array.isArray(s.photos) && s.photos.length ? s.photos : null; }   // on the TV, not just browsed
   function catPhotos(id) { var s = load("bgset:" + id); return s && Array.isArray(s.photos) && s.photos.length ? s.photos : null; }
   var COMMONS_INFO = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*" +
     "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1920&iiextmetadatafilter=Artist|LicenseShortName";
@@ -163,18 +173,22 @@
     catSearch(cat).then(function (list) {
       if (bgJobs[cat.id] !== job) return;                   // deleted while searching
       if (!list.length) { delete bgJobs[cat.id]; toast("No photos found for “" + cat.name + "”"); if (custOpen) renderCustom(); return; }
-      var set = { t: Date.now(), photos: [] };
+      var set = { t: Date.now(), photos: [] }, over = !!(load("bgset:" + cat.id) || {}).remote;   // over: a browsed set shows until this is done
       bgJobs[cat.id].total = list.length;
       list.forEach(function (p, i) {
         var tag = "";
         photoTag(p).then(function (t) { tag = t; return savePhoto(p.url, "c-" + cat.id, "p" + i); }).then(function (u) {
           if (bgJobs[cat.id] !== job) return;                 // the set was deleted meanwhile: don't bring it back
           set.photos.push({ u: u, f: (p.t || "").replace(/^File:/, ""), a: p.a, l: p.l, p: tag, s: p.s || "" });   // f: the Commons file name, for its name in the list         // p: golden / day / night (time-of-day matching)
+          if (over) return;
           save("bgset:" + cat.id, set);
           if (set.photos.length === 1 && PREFS.bg === "cat:" + cat.id) { shownSet = ""; nextPhoto(); }   // first one shows at once
         }, function () {}).then(function () {
           if (bgJobs[cat.id] !== job) return;
-          if (++job.done === job.total) { delete bgJobs[cat.id]; toast(cat.name + ": " + set.photos.length + " photos ready"); }
+          if (++job.done === job.total) {                   // quietly: the photos just appear
+            delete bgJobs[cat.id];
+            if (over && set.photos.length) { save("bgset:" + cat.id, set); if (PREFS.bg === "cat:" + cat.id) { shownSet = ""; nextPhoto(); } }
+          }
           if (custOpen) renderCustom();
         });
       });
@@ -898,8 +912,7 @@
         });
       }, Promise.resolve()).then(function () {
         delete vidJobs[cat.id];
-        if (!SU.open) toast(set.videos.length ? cat.name + ": " + set.videos.length + " videos ready" + (why && set.videos.length < list.length ? " (" + why + " for some)" : "")
-                                              : "Couldn't download " + cat.name + " videos" + (why ? ": " + why : ""));   // setup stays quiet
+        if (!SU.open && !set.videos.length) toast("Couldn't find " + cat.name + " videos" + (why ? ": " + why : ""));   // only a problem is worth saying
         if (custOpen) renderCustom();
       });
       if (custOpen) renderCustom();

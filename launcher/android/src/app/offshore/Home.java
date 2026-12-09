@@ -405,10 +405,11 @@ final class Home {
     private android.view.Surface pvSurface;
     private String pvUrl;
     private int pvSeq;
+    private boolean pvLoop;                                      // a background clip (Settings › Backgrounds): it loops; a channel doesn't end
     private boolean pvPausedBg;                                  // the 4K background paused for the preview (one decoder at a time)
     private final java.util.concurrent.atomic.AtomicInteger pvNext = new java.util.concurrent.atomic.AtomicInteger();
     private final Runnable pvTimeout = new Runnable() {
-        @Override public void run() { if (pvPlayer != null) { int s = pvSeq; previewStop(); js("window.guestLtPreview && guestLtPreview(" + s + ",'error')"); } }
+        @Override public void run() { if (pvPlayer != null) { int s = pvSeq; previewStop(); pvEvent(s, "error"); } }
     };
 
     private void previewPlay(final String url, float x, float y, float w, float h, final int seq) {
@@ -416,7 +417,7 @@ final class Home {
         if (seq < pvSeq) return;                                         // an older request arriving late
         if (!(p instanceof ViewGroup) || MainActivity.current == null || ((ViewGroup) p).getContext() != MainActivity.current || !visible) {
             previewStop();
-            js("window.guestLtPreview && guestLtPreview(" + seq + ",'error')");
+            pvEvent(seq, "error");
             return;
         }
         previewRelease();
@@ -441,7 +442,7 @@ final class Home {
                 @Override public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture st, int w, int h) { if (tv == pvTex && pvUrl != null) previewStart(); }
                 @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture st, int w, int h) { if (tv == pvTex) previewFit(); }
                 @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) {
-                    if (tv == pvTex && pvUrl != null) { int s = pvSeq; previewStop(); js("window.guestLtPreview && guestLtPreview(" + s + ",'error')"); }
+                    if (tv == pvTex && pvUrl != null) { int s = pvSeq; previewStop(); pvEvent(s, "error"); }
                     return true;
                 }
                 @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture st) { }
@@ -466,18 +467,26 @@ final class Home {
         } catch (IllegalStateException ignored) { }
     }
 
+    /** Tells the page how the preview is doing: Live TV's guide or the Backgrounds screen, whichever asked (by seq). */
+    private void pvEvent(int seq, String state) {
+        js("window.guestLtPreview && guestLtPreview(" + seq + ",'" + state + "');window.guestBgPreview && guestBgPreview(" + seq + ",'" + state + "')");
+    }
+
     private void previewStart() {
         previewRelease();
         final int seq = pvSeq;
         try {
             final android.media.MediaPlayer mp = new android.media.MediaPlayer();
             pvPlayer = mp;
-            mp.setDataSource(app, Uri.parse(pvUrl), new java.util.HashMap<String, String>());
+            java.util.Map<String, String> hd = new java.util.HashMap<>();
+            if (pvUrl.startsWith("https://upload.wikimedia.org/")) hd.put("User-Agent", "Offshore (TV home screen; https://github.com/offshoreupdates-web/offshore-tv)");   // Wikimedia's policy
+            mp.setDataSource(app, Uri.parse(pvUrl), hd);
             android.graphics.SurfaceTexture st = pvTex.getSurfaceTexture();
             if (st == null) throw new IllegalStateException("no surface yet");
             pvSurface = new android.view.Surface(st);
             mp.setSurface(pvSurface);
             mp.setVolume(0f, 0f);                                           // a preview is silent; VLC has the sound
+            mp.setLooping(pvLoop);
             mp.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
                 @Override public void onPrepared(android.media.MediaPlayer m) { if (m == pvPlayer) m.start(); }
             });
@@ -490,28 +499,28 @@ final class Home {
                     if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
                         main.removeCallbacks(pvTimeout);
                         if (pvBox != null) pvBox.animate().alpha(1f).setDuration(250).start();
-                        js("window.guestLtPreview && guestLtPreview(" + seq + ",'playing')");
-                    } else if (what == android.media.MediaPlayer.MEDIA_INFO_BUFFERING_START) js("window.guestLtPreview && guestLtPreview(" + seq + ",'buffering')");
-                    else if (what == android.media.MediaPlayer.MEDIA_INFO_BUFFERING_END) js("window.guestLtPreview && guestLtPreview(" + seq + ",'playing')");
+                        pvEvent(seq, "playing");
+                    } else if (what == android.media.MediaPlayer.MEDIA_INFO_BUFFERING_START) pvEvent(seq, "buffering");
+                    else if (what == android.media.MediaPlayer.MEDIA_INFO_BUFFERING_END) pvEvent(seq, "playing");
                     return false;
                 }
             });
             android.media.MediaPlayer.OnErrorListener err = new android.media.MediaPlayer.OnErrorListener() {
                 @Override public boolean onError(android.media.MediaPlayer m, int what, int extra) {
-                    if (m == pvPlayer) { previewStop(); js("window.guestLtPreview && guestLtPreview(" + seq + ",'error')"); }
+                    if (m == pvPlayer) { previewStop(); pvEvent(seq, "error"); }
                     return true;
                 }
             };
             mp.setOnErrorListener(err);
             mp.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
-                @Override public void onCompletion(android.media.MediaPlayer m) { if (m == pvPlayer) { previewStop(); js("window.guestLtPreview && guestLtPreview(" + seq + ",'error')"); } }
+                @Override public void onCompletion(android.media.MediaPlayer m) { if (m == pvPlayer) { previewStop(); pvEvent(seq, "error"); } }
             });
             main.postDelayed(pvTimeout, 15000);                             // nothing on screen in 15 s: give up
             mp.prepareAsync();
         } catch (Exception e) {
             Log.w(TAG, "live tv preview: " + e);
             previewStop();
-            js("window.guestLtPreview && guestLtPreview(" + seq + ",'error')");
+            pvEvent(seq, "error");
         }
     }
 
@@ -3181,7 +3190,28 @@ final class Home {
             if (!url.regionMatches(true, 0, "https://", 0, 8)) return "insecure";
             final int seq = pvNext.incrementAndGet();
             final String u = url; final float fx = x, fy = y, fw = w, fh = h;
-            main.post(new Runnable() { @Override public void run() { previewPlay(u, fx, fy, fw, fh, seq); } });
+            main.post(new Runnable() { @Override public void run() { if (seq >= pvSeq) pvLoop = false; previewPlay(u, fx, fy, fw, fh, seq); } });
+            return "ok:" + seq;
+        }
+
+        /** Settings › Backgrounds: a clip, muted, in the screen's preview window (the same window as Live TV's). Only the
+         *  clips a live background may play: Wikimedia Commons or NASA over https, or this app's own saved files.
+         *  "ok:<n>" (events come back as guestBgPreview(n, state)) or "" (not allowed). */
+        @JavascriptInterface
+        public String bgPreview(String url, float x, float y, float w, float h) {
+            if (url == null || !(x >= 0 && y >= 0 && w >= 0.05f && h >= 0.05f && x + w <= 1.001f && y + h <= 1.001f)) return "";
+            final Uri u = Uri.parse(url);
+            boolean ok = bgVideoUrl(u);
+            if (!ok && "file".equals(u.getScheme()) && u.getPath() != null && u.getPath().matches(".*\\.(webm|mp4|ogv)")) {
+                try {                                                       // a clip saved by saveVideo, and nothing else of the app's
+                    String p = new java.io.File(u.getPath()).getCanonicalPath();
+                    ok = p.startsWith(new java.io.File(app.getFilesDir(), "bg").getCanonicalPath() + "/");
+                } catch (java.io.IOException ignored) { }
+            }
+            if (!ok) return "";
+            final int seq = pvNext.incrementAndGet();
+            final String uu = url; final float fx = x, fy = y, fw = w, fh = h;
+            main.post(new Runnable() { @Override public void run() { if (seq >= pvSeq) pvLoop = true; previewPlay(uu, fx, fy, fw, fh, seq); } });
             return "ok:" + seq;
         }
 

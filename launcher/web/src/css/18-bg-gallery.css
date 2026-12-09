@@ -1,0 +1,33 @@
+  /* Settings › Backgrounds: its own screen, the same layout as the Live TV guide (groups on the left; the highlighted one
+     large beside a preview window; its list below). A clip plays in the window in the TV's own player. */
+  #bgpanel { width: 1640px; height: 900px; padding: 40px 52px 30px; display: flex; flex-direction: column; }
+  .live-bg #bgpanel { background: linear-gradient(180deg, rgba(36,40,48,.95), rgba(18,20,26,.94)); }
+  .light.live-bg #bgpanel { background: linear-gradient(180deg, rgba(255,255,255,.97), rgba(242,244,248,.95)); }
+  body.bggal #cust { visibility: hidden; opacity: 0; }
+  #bgpanel .fm-body { margin-top: 18px; overflow: hidden; }
+  #bgpanel .fm-places { min-height: 0; overflow: hidden; gap: 4px; }
+  #bgpanel .fm-pl { height: 56px; font-size: 24px; }
+  #bgpanel .fm-pl .tx { display: flex; align-items: baseline; min-width: 0; }
+  #bgpanel .fm-pl small { display: inline; margin-left: 10px; font-size: 18px; }
+  #bgpanel .lt-top .fm-info { height: auto; display: block; overflow: hidden; padding: 6px 0 0; white-space: normal; opacity: 1; }
+  #bgpanel .fm-path { padding: 0 24px; }
+  #bgpanel .foot { margin-top: 4px; }
+  .bg-pv { background: #000 center/cover no-repeat; }
+  .bgp-on { display: inline-block; margin-bottom: 10px; font-size: 20px; font-weight: 600; padding: 5px 14px; border-radius: 16px; background: var(--text); color: var(--bg-ink, #111); }
+  .light .bgp-on { color: #fff; }
+  /* A row: a picture, the name with a line under it, and a tick on the one that's your background. */
+  .bg-r { display: flex; align-items: center; gap: 22px; height: 84px; padding: 0 22px 0 12px; border-radius: 20px; transition: transform .15s var(--ease); }
+  .bg-th { position: relative; flex: none; width: 108px; height: 61px; border-radius: 10px; background: linear-gradient(150deg, #3a4150, #1b1e25) center/cover no-repeat;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; }
+  .bg-th b { font-size: 32px; font-weight: 300; color: #fff; }
+  .bg-th i { position: absolute; left: 5px; top: 5px; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .8px; color: #fff; background: #ff3b30; padding: 1px 5px; border-radius: 4px; }
+  .bg-tx { flex: 1; min-width: 0; }
+  .bg-n { display: block; font-size: 25px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bg-tx small { display: block; font-size: 19px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .bg-ok { flex: none; width: 36px; height: 36px; border-radius: 18px; background: var(--text); color: var(--bg-ink, #111); font-size: 20px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; }
+  .light .bg-ok { color: #fff; }
+  .bg-r.focus { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(236,240,245,.92)); color: #111; transform: scale(1.015); }
+  .bg-r.focus small { color: #444; }
+  .bg-r.focus .bg-ok { background: #111; color: #fff; }
+  .calm .bg-r { transition: none; }

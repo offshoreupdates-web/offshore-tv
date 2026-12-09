@@ -179,6 +179,7 @@
   window.guestShown = function () {
     if (syncApply()) { location.reload(); return; }   // new settings from the main TV: start again with them
     try { ltShown(); } catch (e) { }                      // back from VLC: the guide's preview again
+    try { bgpShown(); } catch (e) { }                     // and the Backgrounds preview
     homeVisible = true; document.body.classList.remove("away"); wake(); kwBuildSoon(); if (typeof plexRefresh === "function") plexRefresh(); liveSync(); everyCatchUp(); sportsShown(); lottoShown(); if (fitLater) { fitLater = false; fitSoon(); }
     if (!shown && !forced) nextPhoto();               // no photo yet (started out of sight): one now, not at the next turn
     if (LOC && LOC.how === "auto" && Date.now() - locCheckedAt > 3 * 3600000) autoLocation(true);   // moved since?
