@@ -162,6 +162,7 @@
   function idleMs() { return (+new URLSearchParams(location.search).get("ambient") || PREFS.ambient) * 1000; }   // ?ambient=10: preview after 10 s
   function wake() {
     pauseIdle();
+    if (app && app.keepAwake) app.keepAwake(idleMs());   // the TV's own screen-off comes first otherwise (Home.keepAwake)
     if (!idleMs()) return;              // Settings > Ambient mode: Off
     idleTimer = setTimeout(function () { if (NPF && NPF.open) npfClose(); ambient = true; ltPreviewFor(null);   // the preview is the app's window: never over the screensaver   // music playing or not, the screensaver comes at its time
        renderCal(); feedsStart(); document.body.classList.add("ambient"); fitSaverSoon(); }, idleMs());

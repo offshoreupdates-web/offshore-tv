@@ -614,6 +614,27 @@ final class Home {
         return true;
     }
 
+    // ---- Keeping the screen on for the screensaver --------------------------------------------------------------
+    // Fire TV turns the screen off after its own idle time (5 minutes unless changed), usually before Offshore's
+    // screensaver starts. So while the home screen is up the screen stays on until the screensaver starts, then for
+    // the TV's own sleep time (Settings > Display & Sounds > Sleep; 20 minutes if it isn't set), and then the TV sleeps
+    // as usual. 0 lets the TV decide (screensaver off, or an app on screen).
+    private final Runnable awakeEnd = new Runnable() { @Override public void run() { setKeepOn(false); } };
+    void keepAwake(final long idleMs) {
+        main.removeCallbacks(awakeEnd);
+        if (idleMs <= 0) { setKeepOn(false); return; }
+        long sleep = 20 * 60000L;
+        try { long t = Settings.Secure.getLong(app.getContentResolver(), "sleep_timeout"); if (t > 0) sleep = t; } catch (Settings.SettingNotFoundException ignored) { }
+        setKeepOn(true);
+        main.postDelayed(awakeEnd, idleMs + sleep);
+    }
+    private void setKeepOn(final boolean on) {
+        MainActivity a = MainActivity.current;
+        if (a == null) return;
+        if (on) a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
     /** The home screen is on screen again: start its idle clock (ambient mode) from zero. */
     void shown() {
         visible = true;
@@ -1658,6 +1679,7 @@ final class Home {
     /** An app now covers the home screen: the page may re-order its tiles without anyone seeing it move. */
     void hidden() {
         visible = false;
+        keepAwake(0);                             // another app: its own rules for the screen
         previewStop();                            // VLC or any app: the guide's preview never plays behind it
         applyVideoVolume();
         if (player != null && vidStarted) try { player.pause(); if (sidePlayer != null) sidePlayer.pause(); } catch (IllegalStateException ignored) { }
@@ -2582,6 +2604,12 @@ final class Home {
             boolean on = Settings.Secure.getInt(app.getContentResolver(), "screensaver_enabled", 1) == 1;
             boolean can = app.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED;
             return "{\"on\":" + on + ",\"canChange\":" + can + "}";
+        }
+
+        /** The idle clock restarted (a key, or the home screen came back): ms until the screensaver, 0 = it's off. */
+        @JavascriptInterface
+        public void keepAwake(final long idleMs) {
+            main.post(new Runnable() { @Override public void run() { if (visible || idleMs <= 0) Home.this.keepAwake(idleMs); } });
         }
 
         @JavascriptInterface
