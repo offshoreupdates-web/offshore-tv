@@ -249,13 +249,14 @@
   var ltTick = 0;                                         // the guide moves on by itself: the now line, the half hours
   function closeLiveTv() {
     clearInterval(ltTick); ltTick = 0;
+    ltPreviewFor(null); LT.away = false;
     LT.open = false; LT.ch = []; LT.items = []; LT.pop = null;
     document.getElementById("livetv").classList.remove("open", "popping");
     if (!FM.open) document.body.classList.remove("bigpanel");
     document.getElementById("ltPop").classList.remove("open");
     if (!sysOpen && !custOpen && !weekOpen && !dockCard && !FM.open) document.getElementById("sysdim").classList.remove("open");
   }
-  var LT_VIS = 7;                                        // channel rows on screen (two lines each)
+  var LT_VIS = 5;                                        // channel rows on screen (the show and its preview are above)
   var LT_DARK_ON = { "#30d158": 1, "#ff9f0a": 1, "#64d2ff": 1, "#ffd60a": 1 };
   var LT_COLORS = ["#0a84ff", "#30d158", "#ff9f0a", "#bf5af2", "#ff375f", "#64d2ff", "#5e5ce6", "#ffd60a"];
   function ltMono(name) {                                 // a channel's monogram: two letters, a colour from its name
@@ -309,10 +310,11 @@
     // The detail strip: the highlighted programme (or channel), its time and what it's about.
     var info = document.getElementById("ltInfo");
     if (focusBlock && !focusBlock.none) info.innerHTML = "<b>" + esc(focusBlock.t) + '</b><span class="lt-time">' + esc(ltWhen(focusBlock.s)) + " – " + esc(ltWhen(focusBlock.e)) +
-      " · " + (focusChan.num || "") + " " + esc(focusChan.n) + "</span>" + (focusBlock.d ? '<span class="lt-desc">' + esc(focusBlock.d) + "</span>" : "");
-    else if (focusChan) info.innerHTML = "<b>" + (focusChan.num || "") + " " + esc(focusChan.n) + '</b><span class="lt-time">' + esc(ltCatOf(focusChan.k).name) +
+      " · " + (focusChan.num || "") + " " + esc(ltShowName(focusChan.n)) + "</span>" + (focusBlock.d ? '<span class="lt-desc">' + esc(focusBlock.d) + "</span>" : "");
+    else if (focusChan) info.innerHTML = "<b>" + (focusChan.num || "") + " " + esc(ltShowName(focusChan.n)) + '</b><span class="lt-time">' + esc(ltCatOf(focusChan.k).name) +
       (focusChan.local ? " · " + esc(focusChan.local) + " station" : "") + " · plays in VLC</span>";
     else info.innerHTML = '<span class="lt-time">Your channels, sorted like cable. ▶ into the guide, OK watches, ☰ on a channel adds it to Favorites.</span>';
+    ltPreviewFor(LT.side === "list" && !LT.pop && !LT.away && !ambient ? focusChan : null);   // not over the options card
     document.getElementById("ltFoot").textContent = LT.pop ? "▲ ▼ choose · OK select · Back cancels" :
       LT.side === "list" ? "▲ ▼ channel · ◀ ▶ time · OK watch · ☰ options · Back to groups" : "▲ ▼ browse · ▶ or OK opens the guide · Back closes";
     var box = document.getElementById("ltPop");
@@ -394,9 +396,62 @@
     if (r === "preview") { toast("Would play " + c.n + " in VLC"); }
     else if (r === "novlc") { toast("Live TV plays in VLC. Opening it in the Appstore…"); if (window.Offshore && Offshore.launch) Offshore.launch("getvlc"); return; }
     else if (r === "gone") { toast("That channel changed. Reading your playlist again…"); app.liveTvRefresh(c.l); return; }
+    LT.away = true; clearTimeout(ltPvTimer);             // VLC is opening: no preview until we're back (one stream)
     var k = ltKey(c), rec = ltRecent().filter(function (x) { return x !== k; });
     rec.unshift(k); save("livetvRecent", rec.slice(0, 12));
     kwAdd({ k: "tv", id: k, l: c.l, p: c.p, n: c.n });   // Keep watching (24f)
+  }
+  // The preview, like a cable box's: the highlighted channel plays muted at the top right once you've stopped on it
+  // for a moment (scrolling past channels doesn't open each one). The app draws it over the .lt-pv box, which shows
+  // the channel, "Loading" or why there's no picture. Off in Settings › Live TV; never in VLC's way (one stream).
+  var ltPvTimer = 0;
+  function ltPreviewOn() { return load("livetvPreview") !== "off"; }
+  function ltPreviewFor(c) {
+    var key = c ? ltKey(c) + "|" + c.p : "";
+    LT.pvChan = c;
+    if (key !== LT.pvKey) {
+      clearTimeout(ltPvTimer);
+      if (LT.pvSeq && app && app.liveTvPreviewStop) app.liveTvPreviewStop();
+      LT.pvKey = key; LT.pvSeq = 0; LT.pvSt = c ? "wait" : ""; LT.pvTry = 0;
+      if (c && ltPreviewOn() && app && app.liveTvPreview) ltPvTimer = setTimeout(function () { ltPreviewStart(c, key); }, 900);
+    }
+    ltPvDraw();
+  }
+  function ltPreviewStart(c, key) {
+    if (!LT.open || LT.pvKey !== key) return;
+    // Measured against the stage, which fills the screen: the zoom cancels out, whichever way the WebView reports it.
+    var box = document.getElementById("ltPv").getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    var r = String(app.liveTvPreview(c.l, c.p, c.n, (box.left - sr.left) / sr.width, (box.top - sr.top) / sr.height, box.width / sr.width, box.height / sr.height) || "");
+    if (r === "gone" && app.liveTvRefresh) app.liveTvRefresh(c.l);    // the playlist moved: read it again (the guide rebuilds)
+    if (r.indexOf("ok:") === 0) { LT.pvSeq = +r.slice(3); LT.pvSt = "loading"; }
+    else LT.pvSt = r === "insecure" ? "insecure" : "error";
+    ltPvDraw();
+  }
+  window.guestLtPreview = function (seq, st) {
+    if (seq !== LT.pvSeq || !LT.open) return;
+    LT.pvSt = st;
+    if (st === "error") {
+      LT.pvSeq = 0;
+      if (!LT.pvTry && LT.pvChan) {                       // one more try a few seconds later (a slow start, a blip)
+        LT.pvTry = 1; var c = LT.pvChan, key = LT.pvKey;
+        clearTimeout(ltPvTimer); ltPvTimer = setTimeout(function () { if (LT.pvKey === key) ltPreviewStart(c, key); }, 5000);
+      }
+    }
+    ltPvDraw();
+  };
+  function ltShown() {                                    // back from VLC or another app: the app stopped the preview
+    if (!LT.open) return;
+    LT.away = false; LT.pvKey = "-"; LT.pvSeq = 0;       // "-": not a channel, so the one you're on starts again
+    renderLiveTv();
+  }
+  function ltPvDraw() {
+    var el = document.getElementById("ltPv"), c = LT.pvChan, st = LT.pvSt, msg;
+    if (!el) return;
+    if (!c) { el.innerHTML = '<span>' + (ltPreviewOn() ? "Highlight a channel to preview it here" : "Preview is off. Settings › Live TV turns it on") + "</span>"; return; }
+    msg = !ltPreviewOn() ? "Preview is off" : !(app && app.liveTvPreview) ? "The preview plays on the TV" :
+          st === "insecure" ? "No preview for this channel. OK watches it in VLC" : st === "error" ? "No picture for the preview. OK watches it in VLC" :
+          st === "wait" ? "" : "Loading preview…";
+    el.innerHTML = ltMono(c.n) + "<span>" + esc(msg || ltShowName(c.n)) + "</span>";
   }
   // The app read a playlist (after adding, refreshing or a day-old check).
   window.guestLiveTv = function (id, error, count) {
@@ -440,6 +495,8 @@
       if (hc) rows.push({ label: "International channels", value: ltAllCountries() ? "On" : "Off · " + ltCountryName(hc) + " only", adj: true, id: "ltregion",
                           note: ltAllCountries() ? "Channels from every country in your playlist, with a Countries section in the guide. ◀ ▶ turns it off." :
                                 "Live TV shows " + ltCountryName(hc) + " channels only, from this TV's location. ◀ ▶ adds channels from other countries." });
+      rows.push({ label: "Preview the highlighted channel", value: ltPreviewOn() ? "On" : "Off", adj: true, id: "ltpreview",
+                  note: "A small, silent picture of the channel you stop on, at the top right of the guide. Only for channels on a secure (https) link." });
       rows.push({ label: "Hidden", value: nh ? nh + "  ›" : "Nothing hidden", act: true, id: "lthidden", note: "Channels, categories and countries you hid in Live TV. OK on one shows it again." });
       rows.push({ label: "Remove a playlist", value: "›", act: true, id: "ltdel" });
     }
@@ -477,6 +534,12 @@
     if (r && r.id === "ltregion" && (action === "ok" || action === "left" || action === "right")) {
       save("livetvRegion", ltAllCountries() ? "home" : "all");
       toast(ltAllCountries() ? "International channels on" : "International channels off: " + ltCountryName(ltHome()) + " only");
+      return;
+    }
+    if (r && r.id === "ltpreview" && (action === "ok" || action === "left" || action === "right")) {
+      save("livetvPreview", ltPreviewOn() ? "off" : "on");
+      ltPreviewFor(null);
+      toast(ltPreviewOn() ? "Channel preview on" : "Channel preview off");
       return;
     }
     if (!r || action !== "ok") return;

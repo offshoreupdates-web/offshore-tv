@@ -185,6 +185,7 @@ final class Home {
     }
 
     void detach() {
+        previewStop();
         nativeVideoStop();                       // the 4K layer only lives behind the home screen's own window
         ViewParent p = web.getParent();
         if (p != null) ((ViewGroup) p).removeView(web);
@@ -286,6 +287,7 @@ final class Home {
             mp.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
                 @Override public void onPrepared(android.media.MediaPlayer m) {
                     if (m != player) return;
+                    if (pvBox != null) { pvPausedBg = true; return; }      // the guide's preview is playing: one decoder at a time
                     m.start();
                     startSideSound(vidUrl == null ? "" : vidUrl);
                     js("window.guestNativeVid && guestNativeVid('playing'," + m.getVideoWidth() + "," + m.getVideoHeight() + ")");
@@ -323,10 +325,154 @@ final class Home {
     }
 
     private void releasePlayer() {
+        if (player != null && pvBox != null && pvPausedBg) { pvPausedBg = false; }   // the next clip starts paused too (below)
         releaseSide();
         if (player == null) return;
         try { player.release(); } catch (Exception ignored) { }
         player = null;
+    }
+
+    // ---- Live TV preview: the highlighted channel, muted, in a rounded window over the guide (like a cable box's).
+    // A view above the page at the place the page measured; only the guide asks for it, only https streams, and it
+    // stops when the guide closes, VLC starts or any app comes up. Tells the page guestLtPreview(seq, state).
+    private FrameLayout pvBox;
+    private android.view.TextureView pvTex;
+    private android.media.MediaPlayer pvPlayer;
+    private android.view.Surface pvSurface;
+    private String pvUrl;
+    private int pvSeq;
+    private boolean pvPausedBg;                                  // the 4K background paused for the preview (one decoder at a time)
+    private final java.util.concurrent.atomic.AtomicInteger pvNext = new java.util.concurrent.atomic.AtomicInteger();
+    private final Runnable pvTimeout = new Runnable() {
+        @Override public void run() { if (pvPlayer != null) { int s = pvSeq; previewStop(); js("window.guestLtPreview && guestLtPreview(" + s + ",'error')"); } }
+    };
+
+    private void previewPlay(final String url, float x, float y, float w, float h, final int seq) {
+        ViewParent p = web.getParent();
+        if (seq < pvSeq) return;                                         // an older request arriving late
+        if (!(p instanceof ViewGroup) || MainActivity.current == null || ((ViewGroup) p).getContext() != MainActivity.current || !visible) {
+            previewStop();
+            js("window.guestLtPreview && guestLtPreview(" + seq + ",'error')");
+            return;
+        }
+        previewRelease();
+        if (player != null && !pvPausedBg) { try { player.pause(); pvPausedBg = true; } catch (IllegalStateException ignored) { } }
+        ViewGroup parent = (ViewGroup) p;
+        pvUrl = url; pvSeq = seq;
+        int W = web.getWidth(), H = web.getHeight();
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w * W), Math.round(h * H));
+        lp.leftMargin = web.getLeft() + Math.round(x * W); lp.topMargin = web.getTop() + Math.round(y * H);
+        lp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
+        if (pvBox == null) {
+            pvBox = new FrameLayout(MainActivity.current);
+            final float r = H * 18f / 1080f;                               // the page's 18px corners
+            pvBox.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(android.view.View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
+            });
+            pvBox.setClipToOutline(true);
+            pvBox.setBackgroundColor(0xFF000000);
+            final android.view.TextureView tv = new android.view.TextureView(MainActivity.current);
+            pvTex = tv;
+            tv.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {   // only for this window, not a later one
+                @Override public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture st, int w, int h) { if (tv == pvTex && pvUrl != null) previewStart(); }
+                @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture st, int w, int h) { if (tv == pvTex) previewFit(); }
+                @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) {
+                    if (tv == pvTex && pvUrl != null) { int s = pvSeq; previewStop(); js("window.guestLtPreview && guestLtPreview(" + s + ",'error')"); }
+                    return true;
+                }
+                @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture st) { }
+            });
+            pvBox.addView(pvTex, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        pvBox.animate().cancel();
+        pvBox.setAlpha(0f);                                                 // shown at the first frame; the page's "Loading" until then
+        if (pvBox.getParent() != parent) {
+            if (pvBox.getParent() != null) ((ViewGroup) pvBox.getParent()).removeView(pvBox);
+            parent.addView(pvBox, lp);                                      // above the page
+        } else pvBox.setLayoutParams(lp);
+        if (pvTex.isAvailable()) previewStart();
+    }
+    private void resumeBackground() {
+        if (!pvPausedBg) return;
+        pvPausedBg = false;
+        if (player != null && visible) try { player.start(); } catch (IllegalStateException ignored) { }
+    }
+
+    private void previewStart() {
+        previewRelease();
+        final int seq = pvSeq;
+        try {
+            final android.media.MediaPlayer mp = new android.media.MediaPlayer();
+            pvPlayer = mp;
+            mp.setDataSource(app, Uri.parse(pvUrl), new java.util.HashMap<String, String>());
+            android.graphics.SurfaceTexture st = pvTex.getSurfaceTexture();
+            if (st == null) throw new IllegalStateException("no surface yet");
+            pvSurface = new android.view.Surface(st);
+            mp.setSurface(pvSurface);
+            mp.setVolume(0f, 0f);                                           // a preview is silent; VLC has the sound
+            mp.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
+                @Override public void onPrepared(android.media.MediaPlayer m) { if (m == pvPlayer) m.start(); }
+            });
+            mp.setOnVideoSizeChangedListener(new android.media.MediaPlayer.OnVideoSizeChangedListener() {
+                @Override public void onVideoSizeChanged(android.media.MediaPlayer m, int w, int h) { previewFit(); }
+            });
+            mp.setOnInfoListener(new android.media.MediaPlayer.OnInfoListener() {
+                @Override public boolean onInfo(android.media.MediaPlayer m, int what, int extra) {
+                    if (m != pvPlayer) return false;
+                    if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                        main.removeCallbacks(pvTimeout);
+                        if (pvBox != null) pvBox.animate().alpha(1f).setDuration(250).start();
+                        js("window.guestLtPreview && guestLtPreview(" + seq + ",'playing')");
+                    } else if (what == android.media.MediaPlayer.MEDIA_INFO_BUFFERING_START) js("window.guestLtPreview && guestLtPreview(" + seq + ",'buffering')");
+                    else if (what == android.media.MediaPlayer.MEDIA_INFO_BUFFERING_END) js("window.guestLtPreview && guestLtPreview(" + seq + ",'playing')");
+                    return false;
+                }
+            });
+            android.media.MediaPlayer.OnErrorListener err = new android.media.MediaPlayer.OnErrorListener() {
+                @Override public boolean onError(android.media.MediaPlayer m, int what, int extra) {
+                    if (m == pvPlayer) { previewStop(); js("window.guestLtPreview && guestLtPreview(" + seq + ",'error')"); }
+                    return true;
+                }
+            };
+            mp.setOnErrorListener(err);
+            mp.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
+                @Override public void onCompletion(android.media.MediaPlayer m) { if (m == pvPlayer) { previewStop(); js("window.guestLtPreview && guestLtPreview(" + seq + ",'error')"); } }
+            });
+            main.postDelayed(pvTimeout, 15000);                             // nothing on screen in 15 s: give up
+            mp.prepareAsync();
+        } catch (Exception e) {
+            Log.w(TAG, "live tv preview: " + e);
+            previewStop();
+            js("window.guestLtPreview && guestLtPreview(" + seq + ",'error')");
+        }
+    }
+
+    /** Fill the window without stretching (a 4:3 channel is cropped top and bottom, like the guide on a cable box). */
+    private void previewFit() {
+        if (pvTex == null || pvPlayer == null) return;
+        float vw, vh;
+        try { vw = pvPlayer.getVideoWidth(); vh = pvPlayer.getVideoHeight(); } catch (IllegalStateException e) { return; }
+        float w = pvTex.getWidth(), h = pvTex.getHeight();
+        if (vw <= 0 || vh <= 0 || w <= 0 || h <= 0) return;
+        float s = Math.max(w / vw, h / vh);
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.setScale(vw * s / w, vh * s / h, w / 2f, h / 2f);
+        pvTex.setTransform(m);
+    }
+
+    private void previewRelease() {
+        main.removeCallbacks(pvTimeout);
+        if (pvPlayer != null) { try { pvPlayer.release(); } catch (Exception ignored) { } pvPlayer = null; }
+        if (pvSurface != null) { pvSurface.release(); pvSurface = null; }      // after the player lets go of it
+    }
+
+    void previewStop() {
+        pvUrl = null;
+        previewRelease();
+        if (pvBox != null) { pvBox.animate().cancel(); if (pvBox.getParent() != null) ((ViewGroup) pvBox.getParent()).removeView(pvBox); }
+        pvBox = null; pvTex = null;
+        resumeBackground();
+        LiveTv.forgetChannels();
     }
 
     void nativeVideoStop() {
@@ -1425,6 +1571,7 @@ final class Home {
     /** An app now covers the home screen: the page may re-order its tiles without anyone seeing it move. */
     void hidden() {
         visible = false;
+        previewStop();                            // VLC or any app: the guide's preview never plays behind it
         applyVideoVolume();
         main.removeCallbacks(freeze); main.removeCallbacks(alertsTick);
         main.postDelayed(freeze, 8000);           // after the page's own tidy-up (tile order, a reload) has run
@@ -2915,6 +3062,7 @@ final class Home {
         /** "ok", "novlc" (VLC isn't installed) or "gone" (that channel isn't in the playlist any more). */
         @JavascriptInterface
         public String liveTvPlay(String id, int pos, String title) {
+            main.post(new Runnable() { @Override public void run() { previewStop(); } });   // one stream at a time: VLC's
             String url = LiveTv.streamUrl(app, id, pos, title);     // the same channel the guide showed, or "gone"
             if (url == null) return "gone";
             Intent v = new Intent(Intent.ACTION_VIEW);
@@ -2924,6 +3072,29 @@ final class Home {
             if (app.getPackageManager().resolveActivity(v, 0) == null) return "novlc";
             start(v, "VLC");
             return "ok";
+        }
+
+        /**
+         * Live TV: a muted preview of a channel in a window at (x, y, w, h), as fractions of the page. "ok:<n>" (events
+         * come back as guestLtPreview(n, "playing" | "buffering" | "error")), "gone" (the playlist changed) or
+         * "insecure" (an unencrypted stream: the app makes no cleartext connections).
+         */
+        @JavascriptInterface
+        public String liveTvPreview(String id, int pos, String name, float x, float y, float w, float h) {
+            if (name == null || name.isEmpty()) return "";
+            if (!(x >= 0 && y >= 0 && w >= 0.05f && h >= 0.05f && x + w <= 1.001f && y + h <= 1.001f)) return "";   // NaN fails too
+            String url = LiveTv.streamUrl(app, id, pos, name);
+            if (url == null) return "gone";
+            if (!url.regionMatches(true, 0, "https://", 0, 8)) return "insecure";
+            final int seq = pvNext.incrementAndGet();
+            final String u = url; final float fx = x, fy = y, fw = w, fh = h;
+            main.post(new Runnable() { @Override public void run() { previewPlay(u, fx, fy, fw, fh, seq); } });
+            return "ok:" + seq;
+        }
+
+        @JavascriptInterface
+        public void liveTvPreviewStop() {
+            main.post(new Runnable() { @Override public void run() { previewStop(); } });
         }
 
         /** Your cards (a web link card): opens the page in the TV's browser, only right after a real OK press, and only a

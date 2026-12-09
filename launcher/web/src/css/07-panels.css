@@ -191,3 +191,17 @@
   .lt-cn { overflow: hidden; }                                 /* the badge stays in its column */
   .lt-b.focus { transform: scale(1.02); }                       /* the ring already marks it; less overlap with the name */
   .lt-b { z-index: 1; } .lt-b.focus { z-index: 2; } .lt-nowl { z-index: 0; opacity: .85; }   /* the now line runs behind the shows, never through a title */
+
+  /* ---- The top of the guide, like a cable box: the highlighted show on the left, a live preview on the right. ------
+     The preview itself is the app's own video window, laid over the .lt-pv box (which shows the channel until then). */
+  .lt-top { flex: none; display: grid; grid-template-columns: 1fr 400px; gap: 30px; height: 225px; margin-bottom: 18px; }
+  #livetv .lt-top .fm-info { height: auto; display: block; overflow: hidden; padding: 6px 0 0; white-space: normal; }
+  .lt-top .fm-info b { display: block; font-size: 34px; font-weight: 600; line-height: 1.2; margin: 0 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lt-top .lt-time { display: block; font-size: 22px; margin-bottom: 12px; }
+  .lt-top .lt-desc { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0; font-size: 22px; line-height: 1.45; }
+  .lt-pv { position: relative; width: 400px; height: 225px; border-radius: 18px; overflow: hidden; background: #000;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 10px 30px rgba(0,0,0,.4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .lt-pv .fm-ico { width: 72px; height: 72px; border-radius: 18px; font-size: 28px; display: flex; align-items: center; justify-content: center; }
+  .lt-pv span { font-size: 19px; color: rgba(255,255,255,.7); text-align: center; padding: 0 24px; }
+  .lt-pv .lt-pvlive { position: absolute; left: 14px; top: 12px; font-size: 14px; font-weight: 700; letter-spacing: 1px; color: #fff; background: #ff3b30; padding: 3px 8px; border-radius: 6px; }
+  .light .lt-pv { box-shadow: 0 0 0 1px rgba(0,0,0,.1), 0 10px 30px rgba(0,0,0,.18); }

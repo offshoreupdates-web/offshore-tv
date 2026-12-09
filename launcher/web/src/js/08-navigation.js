@@ -57,6 +57,7 @@
     if (homeVisible && !document.hidden) appsDirty = true; else location.reload();
   };
   window.guestHidden = function () {
+    clearTimeout(ltPvTimer);                             // the app stopped the preview; don't ask for one out of sight
     homeVisible = false; document.body.classList.add("away"); npfClose();
     if (RD.now && RD.mode === "page") { rdStop(); }   // Radio is the home screen's: it stops when an app opens (the page's player can't step aside for it)
     vidEl.pause();                               // a live background never plays behind an app
@@ -161,7 +162,7 @@
   function wake() {
     pauseIdle();
     if (!idleMs()) return;              // Settings > Ambient mode: Off
-    idleTimer = setTimeout(function () { if (NPF && NPF.open) npfClose(); ambient = true;   // music playing or not, the screensaver comes at its time
+    idleTimer = setTimeout(function () { if (NPF && NPF.open) npfClose(); ambient = true; ltPreviewFor(null);   // the preview is the app's window: never over the screensaver   // music playing or not, the screensaver comes at its time
        renderCal(); feedsStart(); document.body.classList.add("ambient"); fitSaverSoon(); }, idleMs());
   }
 
@@ -169,13 +170,14 @@
   // (guestHidden) and restarts it when the home screen shows again (guestShown).
   function pauseIdle() {
     clearTimeout(idleTimer);
-    if (ambient) { ambient = false; feedsStop(); document.body.classList.remove("ambient"); }
+    if (ambient) { ambient = false; feedsStop(); document.body.classList.remove("ambient"); if (LT.open) { LT.pvKey = "-"; renderLiveTv(); } }
   }
   // While an app is on screen the app freezes this page's timers (Home.java); every 5 minutes it wakes it briefly for
   // this, so weather warnings still reach whoever is watching.
   window.guestAlertsTick = function () { alerts(); };
   window.guestShown = function () {
     if (syncApply()) { location.reload(); return; }   // new settings from the main TV: start again with them
+    try { ltShown(); } catch (e) { }                      // back from VLC: the guide's preview again
     homeVisible = true; document.body.classList.remove("away"); wake(); kwBuildSoon(); if (typeof plexRefresh === "function") plexRefresh(); liveSync(); everyCatchUp(); sportsShown(); lottoShown(); if (fitLater) { fitLater = false; fitSoon(); }
     if (!shown && !forced) nextPhoto();               // no photo yet (started out of sight): one now, not at the next turn
     if (LOC && LOC.how === "auto" && Date.now() - locCheckedAt > 3 * 3600000) autoLocation(true);   // moved since?

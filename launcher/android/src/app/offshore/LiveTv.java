@@ -64,6 +64,17 @@ final class LiveTv {
         } catch (Exception e) { return "{\"lists\":[]}"; }
     }
 
+    /** The country in a channel id like "FoxNewsChannel.us@East" (the iptv-org style many playlists use): "us", or "". */
+    private static final java.util.regex.Pattern ID_CC = java.util.regex.Pattern.compile("\\.([a-zA-Z]{2})(?:@.*)?$");
+    private static final java.util.Set<String> ID_NOT_CC = new java.util.HashSet<>(java.util.Arrays.asList("tv", "fm", "me", "co", "io", "ai", "to", "cc", "ws", "ly", "gg", "am"));
+    static String idCountry(String tvgId) {
+        if (tvgId == null || tvgId.isEmpty()) return "";
+        java.util.regex.Matcher m = ID_CC.matcher(tvgId);
+        if (!m.find()) return "";
+        String cc = m.group(1).toLowerCase(java.util.Locale.US);
+        return ID_NOT_CC.contains(cc) ? "" : cc;                    // "News.tv" is a web address, not Tuvalu
+    }
+
     /** [[name, group, listId, position, country], ...] for every playlist, in order: no addresses. */
     static String channels(Context c) {
         JSONArray out = new JSONArray();
@@ -74,7 +85,9 @@ final class LiveTv {
                 JSONArray ch = new JSONArray(read(chFile(c, id)));
                 for (int k = 0; k < ch.length(); k++) {
                     JSONArray x = ch.getJSONArray(k);
-                    out.put(new JSONArray().put(x.optString(0)).put(x.optString(1)).put(id).put(k).put(x.optString(3)));
+                    String cc = x.optString(3);
+                    if (cc.isEmpty()) cc = idCountry(x.optString(4));
+                    out.put(new JSONArray().put(x.optString(0)).put(x.optString(1)).put(id).put(k).put(cc));
                 }
             }
         } catch (Exception e) { /* no list read yet */ }
@@ -85,11 +98,27 @@ final class LiveTv {
     static String streamUrl(Context c, String id, int pos) { return streamUrl(c, id, pos, null); }
 
     /** The stream at pos, only if that entry is still the channel named (a re-read playlist may have moved things). */
+    // The last channel file read, kept while it's unchanged: the guide's preview asks on every channel it rests on,
+    // and a playlist of thousands of channels is megabytes of JSON.
+    private static java.io.File cacheFile; private static long cacheAt; private static JSONArray cacheList;
+
+    private static synchronized JSONArray channelList(Context c, String id) throws Exception {
+        java.io.File f = chFile(c, id);
+        if (f.equals(cacheFile) && f.lastModified() == cacheAt && cacheList != null) return cacheList;
+        JSONArray a = new JSONArray(read(f));
+        cacheFile = f; cacheAt = f.lastModified(); cacheList = a;
+        return a;
+    }
+
+    /** Let go of the kept channel list (the guide's preview stopped). */
+    static synchronized void forgetChannels() { cacheFile = null; cacheList = null; }
+
     static String streamUrl(Context c, String id, int pos, String name) {
         try {
-            JSONArray ch = new JSONArray(read(chFile(c, id))).getJSONArray(pos);
+            JSONArray ch = channelList(c, id).getJSONArray(pos);
             if (name != null && !name.isEmpty() && !name.equals(ch.optString(0))) return null;
-            return ch.optString(2, null);
+            String u = ch.isNull(2) ? null : ch.optString(2, null);
+            return u == null || u.isEmpty() ? null : u;
         } catch (Exception e) { return null; }
     }
 
