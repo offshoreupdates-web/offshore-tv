@@ -33,7 +33,7 @@
     document.querySelector(".clock").classList.toggle("focus", wxFocus);
     var it = wxFocus ? { name: T("Weather"), line: T("The week ahead") + (LOC && LOC.name ? T(" in ") + LOC.name : "") + "." } : onShelf ? kwHero(KW.items[KW.idx]) : ROWS[row][col];
     if (KW) kwPaint();
-    if (document.body.classList.contains("homepick") && HOME_LAYOUTS[HP.idx]) it = { name: HOME_LAYOUTS[HP.idx][1], line: HOME_LAYOUTS[HP.idx][2] };
+    if (document.body.classList.contains("homepick") && HP.kind === "home" && HP.items[HP.idx]) it = { name: HP.items[HP.idx].name, line: HP.items[HP.idx].line };
     nameEl.textContent = T(it.name);
     lineEl.textContent = T(it.line);
     if (MV && it.id === MV.id) {                         // arranging: what the keys do

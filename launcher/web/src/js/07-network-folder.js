@@ -6,7 +6,7 @@
   var NFS_IDS = [1000, 1026, 501, 99, 65534];    // common NAS user ids (Linux, Synology, macOS, unRAID nobody, nobody)
   var KB_HINT = { search: "Type a topic, like “northern lights”", vidq: "Type a topic, like “waterfall” or “space station”", host: "NAS name or address, like 192.168.1.20",
                   share: "Share name (SMB) or export path (NFS)", folder: "Folder inside the share (optional)",
-                  user: "User name on the NAS", pass: "Password", wifipass: "Wi-Fi password", sound: "A sound, like “chime”, “click” or “bell”" };
+                  user: "User name on the NAS", pass: "Password", wifipass: "Wi-Fi password", layname: "A name, like “Movie night”", sound: "A sound, like “chime”, “click” or “bell”" };
   window.guestNas = function (id, ok, text) { var p = pendingNas[id]; delete pendingNas[id]; if (p) (ok ? p[0] : p[1])(text); };
   function nasCall(method, arg) {
     return new Promise(function (res, rej) { var id = "n" + (++nasSeq); pendingNas[id] = [res, rej]; if (arg == null) app[method](id); else app[method](id, arg); });

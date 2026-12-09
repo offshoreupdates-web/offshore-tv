@@ -37,3 +37,19 @@
   .sys:not(#cust) .foot:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; font-size: 18px; color: var(--text-2); }
   body.bggal .hint, body.bggal #pills { visibility: hidden; opacity: 0; }
   #dcard.music .foot { justify-content: center; text-align: center; }
+  /* The layout chooser (home screen and screensaver): a card along the bottom over the real screen. Ready-made
+     layouts, a hairline, yours, a hairline, then Customize and Save as new; the row slides to keep the focus in view. */
+  .hpick { flex-direction: column; align-items: stretch; gap: 8px; padding: 14px 20px 14px; border-radius: 30px; max-width: 1760px; }
+  .hp-row { position: relative; max-width: 1720px; overflow: hidden; padding: 8px 36px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+  .hp-row .hp-chip { flex: none; }
+  .hp-sep { flex: none; width: 1px; height: 34px; align-self: center; margin: 0 10px; background: rgba(255,255,255,.22); }
+  .light .hp-sep { background: rgba(0,0,0,.15); }
+  .hp-chip.act { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.28); }
+  .light .hp-chip.act { box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.2); }
+  .hp-chip.on { background: rgba(255,255,255,.24); }
+  .hp-chip.act.focus { box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+  .hp-sub:empty { display: none; }
+  .hp-foot { display: flex; justify-content: center; gap: 6px 22px; padding: 4px 0 0; font-size: 18px; }
+  .pick-saver .hp-k { display: block; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-2); }
+  .pick-saver .hp-desc { display: block; text-align: center; white-space: normal; font-size: 22px; color: var(--text-2); padding: 0 40px; }

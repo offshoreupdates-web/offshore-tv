@@ -2,7 +2,7 @@
   // Three lists share the sheet: the main settings, Leagues (on/off each), Favorite teams (OK stars a team).
   // 8 rows show at a time; the list scrolls with the focus.
   var custOpen = false, custRow = 0, custMode = "main", custSnapshot = null, custDirty = false, padIdx = 0, padZip = "", kbIdx = 0, kbText = "";
-  var CUST_TITLE = { plex: "Plex", cards: "Your cards", cardedit: "Card", main: "Settings", livetv: "Live TV", livedel: "Remove a playlist", livehidden: "Hidden in Live TV", livephone: "Add your channels from your phone", tidy: "Tidy up Fire TV", updother: "Apps, Fire OS & Kodi updates", inbox: "Notifications", notice: "Notification", about: "About Offshore", whatsnew: "What's new", cal: "Calendar", calphone: "Add a calendar from your phone", calnew: "New event", perms: "Permissions & setup", sleep: "Sleep sounds", sleepres: "Free sounds to sleep to", ssNewsPick: "News topics & sources", tasks: "Task manager", ssItem: "Screensaver item", ssLayout: "Screensaver layout", ssStocks: "Stocks", ssCrypto: "Crypto", leagues: "Leagues", lottoGames: "Lottery games", events: "Events", evphone: "Add an event from your phone", teams: "Favorite teams", location: "Location", zip: "Enter ZIP code",
+  var CUST_TITLE = { plex: "Plex", cards: "Your cards", cardedit: "Card", main: "Settings", livetv: "Live TV", livedel: "Remove a playlist", livehidden: "Hidden in Live TV", livephone: "Add your channels from your phone", tidy: "Tidy up Fire TV", updother: "Apps, Fire OS & Kodi updates", inbox: "Notifications", notice: "Notification", about: "About Offshore", whatsnew: "What's new", cal: "Calendar", calphone: "Add a calendar from your phone", calnew: "New event", perms: "Permissions & setup", sleep: "Sleep sounds", sleepres: "Free sounds to sleep to", ssNewsPick: "News topics & sources", tasks: "Task manager", ssItem: "Screensaver item", ssLayout: "Customize layout", ssStocks: "Stocks", ssCrypto: "Crypto", leagues: "Leagues", lottoGames: "Lottery games", events: "Events", evphone: "Add an event from your phone", teams: "Favorite teams", location: "Location", zip: "Enter ZIP code",
                      confirm: "Save your changes?", bg: "Backgrounds", search: "Search for photos", bgdelete: "Delete downloaded photos",
                      nas: "Network folder", bgphotos: "Photos", bglive: "Live video", ytres: "YouTube", ytadd: "Add this video", room: "Room", storage: "Storage & downloads", speed: "Speed test", viddelete: "Forget live videos", pinset: "Choose a 4-digit PIN",
                      pinask: "Enter the settings PIN", bt: "Bluetooth", wifi: "Wi-Fi", hidden: "Hidden tiles", uninstall: "Uninstall apps", sndres: "Free sounds",
@@ -36,14 +36,15 @@
     return 0;
   }
   function linkValue(key) {
-    if (key === "homeLayout") return homeLayoutName() + (FIT.shrunk.length ? " · fitted" : "");
+    if (key === "homeLayout") return layName("home") + (FIT.shrunk.length ? " · fitted" : "");
+    if (key === "ssEdit") return "Place, size and order";
     if (key === "speedTest") { var st = load("speedtest"); return SPD.running ? "Testing…" : st ? Math.round(st.down) + " Mbps · " + ago2(st.t) : "Not run yet"; }
     if (key === "location") {
       if (!LOC) return "Finding…";
       if (LOC.unsupported) return "Not supported here yet";
       return LOC.name + (LOC.how === "auto" ? " (estimated)" : LOC.how === "zip" ? " · " + LOC.zip : "");
     }
-    if (key === "ssLayout") return layoutName();
+    if (key === "ssLayout") return layName("saver");
     if (key === "storage") return nasInfo().host ? "This TV and your NAS" : "On this TV";
     if (key === "about") return "Free and open source";
     if (key === "plex") return plexOn() ? "Linked" : "Not linked";

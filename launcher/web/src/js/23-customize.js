@@ -2,7 +2,7 @@
   // and Save settings stay at the bottom of the first list.
   var GROUPS = [
     { id: "look", label: "Appearance", keys: ["theme", "font", "accent", "glass", "tint", "focusStyle", "focusFx", "tileShape", "tileDim", "motion", "lite", "wxFx", "npFull", "bg", "speed"] },
-    { id: "saver", label: "Screensaver", keys: ["ambient", "ssStyle", "ssLayout", "ssSize", "ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"] },
+    { id: "saver", label: "Screensaver", keys: ["ambient", "ssStyle", "ssLayout", "ssEdit", "ssSize", "ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"] },
     { id: "info", label: "Home screen", keys: ["homeLayout", "g:kw", "cards", "homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "homeSun", "homeUv", "trackStyle", "beach", "homeInfo", "homeInfoSize", "homeHero", "homeBar", "homeHint", "edges", "tileAuto", "tileOrder", "hiddenTiles"] },
     // Keep watching and the apps that feed it, together in one folder inside Home screen. In use order, not A to Z.
     { id: "kw", label: "Keep watching", parent: "info", keys: ["kw", "kwWhere", "plex", "foxRead"], fixed: true },
@@ -41,7 +41,7 @@
     info: [["Layout", ["homeLayout", "homeHero", "homeBar", "homeHint", "edges"]],
            ["Clock & weather", ["homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "homeSun", "homeUv"]],
            ["Beach & scores", ["homeInfo", "homeInfoSize", "beach", "trackStyle"]], ["Apps", ["g:kw", "cards", "tileAuto", "tileOrder", "hiddenTiles"]]],
-    saver: [["When", ["ambient", "ssStyle"]], ["Layout", ["ssLayout", "ssSize"]], ["What it shows", ["ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"]]],
+    saver: [["When", ["ambient", "ssStyle"]], ["Layout", ["ssLayout", "ssEdit", "ssSize"]], ["What it shows", ["ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"]]],
     notif: [["Alerts", ["alertsOn", "alertSound", "webhook"]], ["Pop-ups", ["gameNotices", "lottoNotices", "updNotices", "notifPos", "pauseN"]]],
     media: [["Music", ["music", "artLookup", "soundOut"]], ["Sounds", ["sounds", "notifySound", "sleep", "soundFind", "soundMine"]]],
     sport: [["Sports", ["sports", "leagues", "teams", "liveCycle"]], ["Lottery & events", ["lottoGames", "events"]]],
@@ -495,8 +495,7 @@
   // behind the list while you work (renderCustom adds "laying").
   function layoutRows() {
     var name = function (list, v) { return (list.filter(function (x) { return x[0] === v; })[0] || [v, v])[1]; };
-    return [{ label: "Start from", value: layoutName(), act: true, adj: true, id: "preset" },
-            { label: "Text size", value: PREFS.ssSize === "large" ? "Large" : "Comfortable", act: true, id: "size" },
+    return [{ label: "Text size", value: PREFS.ssSize === "large" ? "Large" : "Comfortable", act: true, id: "size" },
             { label: "◀ ▶ moves an item  ·  OK for its size, order and fine position", act: true, none: true }]
       .concat(orderOf().map(function (id) {
         var t = modTune(id), extra = (t.size !== 1 ? "  ·  " + name(SIZES, t.size) : "") + (t.dx || t.dy ? "  ·  nudged" : "");
@@ -511,7 +510,7 @@
   var HL_BASE = { homeClock: "show", homeInfo: "left", homeClockSize: 1, homeInfoSize: 1, homeWeek: "show", homeAir: "show", beach: "show",
                   homeHero: "show", homeBar: "auto", homeHint: "show", edges: "normal" };
   var HOME_LAYOUTS = [
-    ["classic", "Classic", "Clock and weather top right, beach and scores top left, every label showing.", {}],
+    ["classic", "Offshore", "Offshore's own, the default: clock and weather top right, beach and scores top left, every label showing.", {}],
     ["mirrored", "Mirrored", "The same, flipped: clock and weather on the left, beach and scores on the right.", { homeClock: "left", homeInfo: "right" }],
     ["game", "Game day", "Live scores for your leagues and teams across the top, next to the clock.", { sports: "mine", beach: "hide", homeHint: "hide" }],
     ["clean", "Clean", "Just the clock and your apps. No beach row, no help line, icons-only bar.", { beach: "hide", homeAir: "hide", homeHint: "hide", homeBar: "icons" }],
@@ -531,40 +530,7 @@
     }
     return "Custom";
   }
-  var HP = { idx: 0, snap: null };
-  function homePickShow() {
-    var on = custOpen && custMode === "homeLayout", was = document.body.classList.contains("homepick");
-    if (on && !was) {
-      HP.snap = {}; HL_KEYS.concat(HL_EXTRA).forEach(function (k) { HP.snap[k] = PREFS[k]; });
-      var n = HOME_LAYOUTS.map(function (l) { return l[1]; }).indexOf(homeLayoutName());
-      HP.idx = n < 0 ? 0 : n;
-      document.body.classList.add("homepick");
-      homePickDraw();
-    } else if (!on && was) { document.body.classList.remove("homepick"); render(); }
-  }
-  function homePickDraw() {
-    var row = document.getElementById("hpRow"); row.innerHTML = "";
-    HOME_LAYOUTS.forEach(function (l, i) {
-      var c = document.createElement("div"); c.className = "hp-chip" + (i === HP.idx ? " focus" : ""); c.textContent = l[1]; row.appendChild(c);
-    });
-    render();                                             // the layout's name and line, above the apps
-  }
-  function homePickNav(action) {
-    if (action === "left" || action === "right") {
-      HP.idx = (HP.idx + (action === "left" ? HOME_LAYOUTS.length - 1 : 1)) % HOME_LAYOUTS.length;
-      var v = hlValues(HP.idx); Object.keys(v).forEach(function (k) { PREFS[k] = v[k]; });
-      HL_EXTRA.forEach(function (k) { if (!(k in HOME_LAYOUTS[HP.idx][3])) PREFS[k] = HP.snap[k]; });   // Game day's sports go back
-      hlApply();
-      homePickDraw();
-      return;
-    }
-    if (action === "ok") toast("Layout: " + HOME_LAYOUTS[HP.idx][1] + (SU.away ? "" : " · Save settings to keep it"));
-    else if (action === "back") { HL_KEYS.concat(HL_EXTRA).forEach(function (k) { PREFS[k] = HP.snap[k]; }); hlApply(); }
-    else return;
-    if (SU.away && SU.awayMode === "homeLayout") { suReturn(); return; }   // opened from setup: straight back there
-    custMode = "g:info"; custRow = 0;
-    renderCustom();
-  }
+  // (The chooser itself, shared with the screensaver's, is in 23c-layouts.)
   // One item's page (OK on it in Layout): place, size, order and a nudge in 20-pixel steps, kept inside the screen.
   var SIZES = [[0.8, "Small"], [1, "Medium"], [1.2, "Large"], [1.45, "Extra large"]], ssItem = "";
   function modTune(id) { var t = (PREFS.ssMod || {})[id] || {}; return { size: t.size || 1, dx: t.dx || 0, dy: t.dy || 0 }; }
@@ -621,7 +587,7 @@
     }
   }
   function layoutPreview() {                        // the screensaver behind the list while the layout is edited
-    var on = custOpen && (custMode === "ssLayout" || custMode === "ssItem"), was = document.body.classList.contains("laying");
+    var on = custOpen && (custMode === "ssLayout" || custMode === "ssItem" || custMode === "ssPick"), was = document.body.classList.contains("laying");
     if (on && !was) { document.body.classList.add("laying", "ambient"); calKey = ""; renderCal(); feedsStart(); fitSaverSoon(); }
     else if (!on && was) { document.body.classList.remove("laying"); if (!ambient) { document.body.classList.remove("ambient"); feedsStop(); } }
   }
@@ -953,7 +919,7 @@
   function renderCustom() {
     homePickShow();
     bgGalShow();
-    if (custMode === "homeLayout" || custMode === "bggal") return;   // the chooser / gallery along the bottom replaces the list
+    if (custMode === "homeLayout" || custMode === "ssPick" || custMode === "bggal") return;   // the chooser / gallery along the bottom replaces the list
     layoutPreview();
     taskWatch();
     if (/^bg(photos|live|clips|pics)?$/.test(custMode) && !previewing) { previewing = true; document.body.classList.add("previewing"); previewBg(custRows()[custRow]); }
@@ -969,7 +935,7 @@
     custLive(rows[custRow]);
     var start = Math.max(0, Math.min(custRow - 3, rows.length - VIS));
     var grp = custMode.indexOf("g:") === 0 ? GROUPS.filter(function (x) { return "g:" + x.id === custMode; })[0] : null;
-    var title = grp ? grp.label : custMode === "search" && kbField ? (kbField === "room" ? "Room name" : kbField === "wifipass" ? wifiTarget : kbField === "sound" ? "Find sounds online" : kbField === "radio" ? "Search radio stations" : kbField === "cardtitle" ? "Card title" : kbField === "cardtext" ? "Note" : kbField === "cardurl" ? "Web address" : kbField === "vidq" ? "Search live videos" : kbField === "yt" ? "Search YouTube, or paste a link" : "Network folder")
+    var title = grp ? grp.label : custMode === "search" && kbField ? (kbField === "room" ? "Room name" : kbField === "layname" ? "Name this layout" : kbField === "wifipass" ? wifiTarget : kbField === "sound" ? "Find sounds online" : kbField === "radio" ? "Search radio stations" : kbField === "cardtitle" ? "Card title" : kbField === "cardtext" ? "Note" : kbField === "cardurl" ? "Web address" : kbField === "vidq" ? "Search live videos" : kbField === "yt" ? "Search YouTube, or paste a link" : "Network folder")
               : custMode === "snddo" && sndSel ? sndSel.title
               : custMode === "bgclips" ? (vidCatOf(clipSet) || {}).name || "Live video"
               : custMode === "bglive" && vidGroup ? vidGroup
@@ -1029,10 +995,11 @@
     if (VIS <= 3) drawRows(rows, start, VIS);
   }
   // Where Back goes from this page, shown small above its title ("Settings", or the folder it's in).
-  var CUST_PARENT = { ssItem: "Layout", sndres: "Find sounds online", snddo: "Find sounds online", livephone: "Live TV", livedel: "Live TV",
+  var CUST_PARENT = { ssItem: "Customize layout", sndres: "Find sounds online", snddo: "Find sounds online", livephone: "Live TV", livedel: "Live TV",
                       livehidden: "Live TV", notice: "Notifications", calphone: "Calendar", calnew: "Calendar", btdev: "Bluetooth devices" };
   function custParent() {
     if (dockEntry) return "";                             // opened from the bottom bar: Back closes it
+    if (custMode === "search" && kbField === "layname") return LAY[HP.kind].title;
     if (CUST_PARENT[custMode]) return CUST_PARENT[custMode];
     var gp = custMode.indexOf("g:") === 0 ? GROUPS.filter(function (x) { return "g:" + x.id === custMode; })[0] : null;
     if (gp) return gp.parent ? GROUPS.filter(function (x) { return x.id === gp.parent; })[0].label : "Settings";
@@ -1113,6 +1080,7 @@
   }
   function closeCustom() {
     custOpen = false;
+    HP.hold = false;                                       // a layout being named when Settings closed: forget it
     BGP.from = "";
     if ((CALPHONE || EVPHONE) && app && app.calPhoneStop) { app.calPhoneStop(); CALPHONE = EVPHONE = null; }   // the phone link never outlives its screen
     if (app && app.devicesIdle) app.devicesIdle();          // stop listening for Bluetooth and Wi-Fi scans
@@ -1129,12 +1097,13 @@
   var reloadOnClose = false;
   function savePrefs() { if (custSnapshot && custSnapshot.tileAuto !== PREFS.tileAuto) reloadOnClose = true; save("prefs", PREFS); custSnapshot = JSON.parse(JSON.stringify(PREFS)); custDirty = false; toast(T("Settings saved")); }
   function backTo(key) {                               // back from a sub-list to the folder that holds its setting
+    if (key === "ssLayout") key = "ssEdit";               // the editor's row is "Customize layout" (Layout is the chooser)
     if (key === "sleepres") { custMode = "sleep"; custRow = 0; return; }
     if (key === "evphone") { if (app && app.calPhoneStop) app.calPhoneStop(); EVPHONE = null; custMode = "events"; custRow = 0; return; }
     if (key === "calphone" || key === "calnew") { if (key === "calphone" && app && app.calPhoneStop) app.calPhoneStop(); CALPHONE = null; custMode = "cal"; custRow = 0; return; }
     if (key === "cardedit") { CARD = null; if (dockEntry) { closeCustom(); return; } custMode = "cards"; custRow = 0; return; }
     if (key === "cal") { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf("g:cal")); return; }
-    if (key === "ssItem") { custMode = "ssLayout"; custRow = Math.max(0, 3 + orderOf().indexOf(ssItem)); return; }
+    if (key === "ssItem") { custMode = "ssLayout"; custRow = Math.max(0, 2 + orderOf().indexOf(ssItem)); return; }
     if (key === "livephone" || key === "livedel" || key === "livehidden") { if (key === "livephone" && app && app.liveTvPhoneStop) app.liveTvPhoneStop(); LTPHONE = null; custMode = "livetv"; custRow = 0; return; }
     if (key === "livetv") { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf("g:livetv")); return; }
     if (key === "tasks") { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf("g:tasks")); return; }
@@ -1143,7 +1112,7 @@
     else { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf(key)); }
   }
   function custNav(action) {
-    if (custMode === "homeLayout") { homePickNav(action); return; }                         // undoes, then back to setup if from there
+    if (custMode === "homeLayout" || custMode === "ssPick") { homePickNav(action); return; }                         // undoes, then back to setup if from there
     if (custMode === "bggal") { bgGalNav(action); return; }
     if (action === "back" && BGP.from && custMode === BGP.from && (custMode !== "bglive" || !vidGroup)) {   // a list the gallery opened: back to it
       BGP.from = ""; custMode = "bggal"; renderCustom(); return;
@@ -1186,6 +1155,7 @@
       var max = kbField ? 120 : 30;
       if (action === "back") {
         if (kbField === "radio") { kbField = ""; kbShift = false; radioSearchDone(""); return; }   // back to Radio
+        if (kbField === "layname") { layBack(); return; }                                         // back to the layout chooser
         if (kbField === "room") { custMode = "room"; custRow = 0; }
         else if (kbField === "sym") { custMode = "ssStocks"; custRow = 0; }
         else if (kbField === "sleep") { custMode = "sleep"; custRow = 0; }
@@ -1208,6 +1178,7 @@
         if (k === "⌫") kbText = kbText.slice(0, -1);
         else if (k === "⇧") kbShift = !kbShift;
         else if (k === "␣") { if (kbText && (kbField === "pass" || kbText.slice(-1) !== " ") && kbText.length < max) kbText += " "; }
+        else if (k === "✓" && kbField === "layname") { layNamed(kbText); return; }   // a layout of your own
         else if (k === "✓" && kbField === "sound") {     // search free sounds
           var sq = kbText.trim();
           if (sq.length < 2) toast("Type a word first");
