@@ -9,6 +9,7 @@ What changed in each version, newest first. The same notes appear in the app und
 - Live TV puts your local stations and the networks everyone knows first (ABC, CBS, CNN, ESPN, HGTV…), and “your country only” now works with playlists that mark the country in each channel's id
 - Live TV guide, polished: larger text for the sofa, clean channel names with an HD or 4K badge, a clear focus ring, the guide moving on by itself, and clearer hints
 - Fixes Live TV playing the wrong channel after a playlist was read again, Favorites moving the wrong way, and slowdowns with very large playlists
+- Fixes from a full check-up: receiving from phones no longer gets stuck on “busy” (and Decline is highlighted first), the clock and weather keep going after a hiccup, weather warnings stay up when the weather service has an outage, Live now follows your “switches games” setting, and a clearer highlight on the home screen
 
 ## 0.20 · December 2026
 
