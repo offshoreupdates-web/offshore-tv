@@ -57,7 +57,7 @@
   // On screen, a channel's name without the playlist's quality tags ("Fox News Channel (1080p)" -> "Fox News Channel"),
   // which come back as a small badge (HD, 4K). The full name stays everywhere else (favorites, VLC's title).
   var LT_QTAG = /\s*(?:[\[(]\s*)?(?:\d{3,4}p|u?hd|fhd|sd|4k|uhd|hevc|h\.?265|50fps|60fps)(?:\s*[\])])?\s*$/i;
-  var LT_TAIL = /\s*\[[^\]]{1,24}\]\s*$/;               // trailing notes like "[Geo-blocked]", "[Not 24/7]"
+  var LT_TAIL = /\s*(?:\[[^\]]{1,40}\]|\((?:united states|usa?|east|west|pacific|us east|us west)\))\s*$/i;   // "[Geo-blocked]", "(United States)"               // trailing notes like "[Geo-blocked]", "[Not 24/7]"
   function ltShowName(n) { var s = String(n), t; for (var i = 0; i < 4 && (t = s.replace(LT_QTAG, "").replace(LT_TAIL, "")) !== s && t; i++) s = t; return s; }
   function ltQuality(n) {
     var q = (String(n).match(/\b(2160p|4k|uhd|1080p|fhd|720p|hd)\b/i) || [])[1];
@@ -167,13 +167,41 @@
     var groups = {}, biggest = 0, lineup = [];
     LT_CATS.forEach(function (k) { groups[k.id] = []; });
     shown.forEach(function (c) { groups[c.k].push(c); });
-    LT_CATS.forEach(function (k) { groups[k.id].sort(function (a, b) { return a.n.toLowerCase() < b.n.toLowerCase() ? -1 : 1; }); biggest = Math.max(biggest, groups[k.id].length); });
+    shown.forEach(function (c) {                          // made once here, so a search key press is quick
+      c.rank = ltRank(c); c.sn = ltShowName(c.n).toLowerCase();
+      c.sw = " " + c.sn.replace(/[^a-z0-9]+/g, " ") + " "; c.sf = c.sn.replace(/[^a-z0-9]/g, "");
+    });
+    LT_CATS.forEach(function (k) { groups[k.id].sort(function (a, b) { return a.rank - b.rank || (a.sn < b.sn ? -1 : a.sn > b.sn ? 1 : 0); }); biggest = Math.max(biggest, groups[k.id].length); });
     var block = biggest <= 98 ? 100 : biggest <= 998 ? 1000 : 10000;
-    all.forEach(function (c) { c.num = 0; });
-    LT_CATS.forEach(function (k, i) { groups[k.id].forEach(function (c, j) { c.num = (i === 0 ? 2 : i * block) + j; lineup.push(c); }); });
+    all.forEach(function (c) { c.num = 0; c.lu = 0; });
+    var LU = ltLineup();
+    LT.luCount = 0;
+    if (!LU) LT_CATS.forEach(function (k, i) { groups[k.id].forEach(function (c, j) { c.num = (i === 0 ? 2 : i * block) + j; lineup.push(c); }); });
+    else {
+      // Your cable lineup's numbers (Settings › Live TV): channels it names get its numbers, best match first; the
+      // rest follow after its highest number, by category as above. All channels and each category list them in order.
+      var m = ltLineupIndex(LU), taken = Object.create(null), base = Math.ceil((m.max + 1) / 1000) * 1000;
+      // Best channels claim numbers first (local, then known networks), across every category; a name can have more
+      // than one number in a lineup (SD and HD), so a second copy can take the next. Call letters count only as the
+      // first word of a station's name ("KTLA (CW)" ~ "KTLA 5 Los Angeles"), never inside other words.
+      shown.slice().sort(function (a, b) { return a.rank - b.rank || (a.sn < b.sn ? -1 : a.sn > b.sn ? 1 : 0); }).forEach(function (c) {
+        var nums = m.by[ltNameKey(ltShowName(c.n))] || [], first = (c.n.toUpperCase().match(/^\s*([KW][A-Z]{2,3})\b/) || [])[1];
+        if (!nums.length && first && (c.local || m.calls[first])) nums = m.calls[first] || [];
+        for (var x = 0; x < nums.length; x++) if (!taken[nums[x]]) { taken[nums[x]] = 1; c.lu = c.num = nums[x]; break; }
+      });
+      var rest = [];
+      LT_CATS.forEach(function (k, i) {
+        var j = 0;
+        groups[k.id].forEach(function (c) { if (!c.lu) { c.num = base + i * block + j++; rest.push(c); } });
+        groups[k.id].sort(function (a, b) { return (a.lu ? 0 : 1) - (b.lu ? 0 : 1) || a.num - b.num; });
+      });
+      lineup = shown.filter(function (c) { return c.lu; }).sort(function (a, b) { return a.num - b.num; }).concat(rest);
+      LT.luCount = lineup.length - rest.length;
+    }
     // Favorites and Recent keep what the user picked (even from a hidden category), not a hidden channel.
     var pick = function (keys) { return keys.filter(function (k) { return P.hide.ch.indexOf(k) < 0; }).map(function (k) { return by[k]; }).filter(Boolean); };
-    var items = [{ id: "fav", name: "Favorites", icon: "★", list: pick(P.fav) },
+    var items = [{ id: "search", name: "Search", icon: "⌕", list: ltSearch(LT.q, lineup) },
+                 { id: "fav", name: "Favorites", icon: "★", list: pick(P.fav) },
                  { id: "recent", name: "Recent", icon: "↺", list: pick(ltRecent()) },
                  { id: "all", name: "All channels", icon: "≡", list: lineup }, { head: "Categories" }];
     LT_CATS.forEach(function (k) { if (groups[k.id].length) items.push({ id: "k:" + k.id, name: k.name, icon: k.icon, list: groups[k.id], kat: k.id }); });
@@ -184,6 +212,52 @@
       if (ck.length > 1) { items.push({ head: "Countries" }); ck.forEach(function (k) { items.push({ id: "c:" + k, name: ltCountryName(k), icon: ltFlag(k), list: cty[k], cty: k }); }); }
     }
     LT.ch = all; LT.items = items; LT.fav = P.fav;
+  }
+  // A cable lineup kept on this TV (never in the app): { name, ch: [[number, "Channel name"], ...] }. Off by a switch.
+  function ltLineup() { var L = load("livetvLineup"); return L && L.ch && L.ch.length && load("livetvLineupOff") !== "1" ? L : null; }
+  // Names compared loosely: "Nickelodeon HD (East)" = "Nick", "FOX News Channel" = "Fox News", "A&E" = "A & E".
+  var LT_NAME_ALIAS = { nick: "nickelodeon", fs1: "foxsports1", fs2: "foxsports2", natgeo: "nationalgeographic", id: "investigationdiscovery",
+    weather: "weather", twc: "weather", hallmarkmovies: "hallmarkmoviesandmysteries", hallmarkmystery: "hallmarkmoviesandmysteries", own: "oprahwinfrey",
+    tlc: "tlc", e: "e", amc: "amc", cn: "cartoon", cartoonnetwork: "cartoon", toon: "cartoon" };
+  function ltNameKey(s) {
+    var k = String(s || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/&/g, " and ")
+      .replace(/\b(hd2?|sd|uhd|4k|east|west|pacific|channel|network|television|tv|the|us)\b/g, " ").replace(/[^a-z0-9]/g, "");
+    return own(LT_NAME_ALIAS, k) ? LT_NAME_ALIAS[k] : k;
+  }
+  var LT_NOT_CALL = { KIDS: 1, WILD: 1, WWE: 1, WORD: 1, WEST: 1, WOW: 1, KISS: 1, WAR: 1, WEB: 1, KIX: 1 };
+  function ltLineupIndex(L) {                             // names and call letters to numbers (about 100: quick each build)
+    var by = Object.create(null), calls = Object.create(null), max = 0;
+    L.ch.forEach(function (e) {
+      var num = Math.floor(+e[0]), nm = String(e[1] || "");
+      if (!(num > 0 && num < 100000)) return;
+      max = Math.max(max, num);
+      var call = (nm.toUpperCase().match(/^\s*([KW][A-Z]{2,3})\b/) || [])[1];
+      if (call && !LT_NOT_CALL[call]) (calls[call] = calls[call] || []).push(num);
+      else { var k = ltNameKey(nm); if (k) (by[k] = by[k] || []).push(num); }
+    });
+    return { by: by, calls: calls, max: max };
+  }
+  // Like cable: your local stations first, then the networks everyone knows (ABC, CNN, ESPN, HGTV ...), then the rest.
+  // "ABC News Live 7" and the like (numbered copies, 3 and up) go with the rest, after the main channel.
+  function ltRank(c) {
+    if (c.local) return 0;
+    var n = ltShowName(c.n).toLowerCase();
+    if (/\s([3-9]|\d\d+)$/.test(n) && !/^(fox|abc|cbs|nbc|cw|pbs|my|espn|fs|hbo|showtime|starz|cinemax|sky sports|nbc sports|bein sports|tsn|mtv|cmt|vh1)\s?\d+$/.test(n)) return 2;
+    return ltFirst(LT_BRANDS, n) ? 1 : 2;
+  }
+  // Search: every word typed must start a word of the name ("fox new" finds Fox News); best first: the name starting
+  // with it, then local and known networks, then by channel number. Only the channels the guide shows.
+  function ltSearch(q, lineup) {
+    var words = String(q || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    var hits = [], joined = words.join("");
+    for (var i = 0; i < lineup.length && hits.length < 300; i++) {   // 300 is plenty to scroll; a letter alone stops early
+      var c = lineup[i], ok = true;
+      for (var j = 0; j < words.length && ok; j++) ok = c.sw.indexOf(" " + words[j]) >= 0 || (words[j].length > 2 && c.sf.indexOf(words[j]) >= 0);
+      if (ok) hits.push({ c: c, s: (c.sf.indexOf(joined) === 0 ? 0 : 4) + c.rank });
+    }
+    hits.sort(function (a, b) { return a.s - b.s || a.c.num - b.c.num; });
+    return hits.map(function (h) { return h.c; });
   }
   function ltDemoCat(c) {                                 // preview: made-up guide categories for a few demo channels
     return /^Kids/.test(c.n) ? "children" : /^Films|^Movies/.test(c.n) ? "movie" : "";
@@ -219,11 +293,12 @@
   function ltWhen(m) { return hm(m * 60000); }
   function openLiveTv() {
     if (custOpen) closeCustom();
-    LT.st = ltState();
+    LT.st = ltState(); LT.q = "";
     if (!LT.st.lists || !LT.st.lists.length) { openCustom(); custMode = "livetv"; custRow = 0; renderCustom(); return; }
     ltBuild();
     LT.open = true; LT.side = "groups"; LT.ci = 0; LT.pop = null;
-    LT.gi = LT.items[0].list.length ? 0 : 2;             // Favorites if there are any, else the whole lineup, like cable
+    var ids = LT.items.map(function (x) { return x.id; });   // Favorites if there are any, else the whole lineup, like cable
+    LT.gi = LT.items[ids.indexOf("fav")].list.length ? ids.indexOf("fav") : ids.indexOf("all");
     LT.ti = 0; LT.ft = 0;
     LT.st.lists.forEach(function (l) {                  // a day old: read it again quietly, for next time
       if (app && app.liveTvRefresh && Date.now() - (l.at || 0) > 86400000) app.liveTvRefresh(l.id);
@@ -285,10 +360,10 @@
       if (g.head) return '<div class="lt-h">' + esc(g.head) + "</div>";
       var f = LT.side === "groups" && i === LT.gi;
       return '<div class="fm-pl' + (f ? " focus" : i === LT.gi ? " on" : "") + '">' + '<span class="lt-gi">' + esc(g.icon || "") + "</span>" +
-        '<div class="tx"><div class="t">' + esc(g.name) + "</div><small>" + (g.list.length ? g.list.length.toLocaleString() : g.id === "fav" ? "None yet" : "0") + "</small></div></div>";
+        '<div class="tx"><div class="t">' + esc(g.name) + "</div><small>" + (g.id === "search" ? (LT.q ? esc(LT.q) + " · " + g.list.length : "Find a channel") : g.list.length ? g.list.length.toLocaleString() : g.id === "fav" ? "None yet" : "0") + "</small></div></div>";
     }).join("");
     var g = ltItem(), list = g.list, cStart = ltWindow(list.length, LT.ci, LT_VIS), rows = list.slice(cStart, cStart + LT_VIS);
-    ltFetchGuide(rows);
+    if (!(LT.pop && LT.pop.kb)) ltFetchGuide(rows);      // under the keyboard: no guide reads per key press
     var now = Date.now() / 60000, t0 = Math.floor(now / 30) * 30, pc = function (m) { return Math.max(0, Math.min(100, (m - t0) / LT_SPAN * 100)); };
     document.getElementById("ltPath").innerHTML = '<span class="lt-hn">' + esc((g.icon ? g.icon + "  " : "") + (g.name || "")) + '</span><span class="lt-ht">' +
       [0, 30, 60, 90].map(function (m) { return '<span style="left:' + pc(t0 + m) + '%">' + esc(ltWhen(t0 + m)) + "</span>"; }).join("") + "</span>";
@@ -297,13 +372,13 @@
       var i = cStart + k, onRow = LT.side === "list" && i === LT.ci, bl = ltBlocks(c, t0);
       if (onRow) { LT.ti = Math.max(0, Math.min(LT.ti, bl.length - 1)); focusBlock = bl[LT.ti]; focusChan = c; }
       return '<div class="lt-g' + (onRow ? " on" : "") + '"><span class="lt-num">' + (c.num || "–") + "</span>" +
-        '<span class="lt-cn">' + ltMono(c.n) + '<span class="lt-nm">' + esc(ltShowName(c.n)) + "</span>" + (ltQuality(c.n) ? '<em class="lt-q">' + ltQuality(c.n) + "</em>" : "") + (g.id !== "fav" && ltIsFav(c) ? '<em class="lt-star">★</em>' : "") + "</span>" +
+        '<span class="lt-cn">' + ltMono(ltShowName(c.n)) + '<span class="lt-nm">' + esc(ltShowName(c.n)) + "</span>" + (ltQuality(c.n) ? '<em class="lt-q">' + ltQuality(c.n) + "</em>" : "") + (g.id !== "fav" && ltIsFav(c) ? '<em class="lt-star">★</em>' : "") + "</span>" +
         '<span class="lt-tl">' + bl.map(function (b, bi) {
           var left = pc(b.s), w = pc(b.e) - left;
           return '<span class="lt-b' + (b.none ? " none" : "") + (onRow && bi === LT.ti ? " focus" : "") + '" style="left:' + left + "%;width:calc(" + w + '% - 6px)">' +
             (b.none ? "<b>" + esc(ltCatOf(c.k).name) + "</b><small>No guide</small>" : "<b>" + esc(b.t) + "</b>" + (w >= 18 ? "<small>" + esc(ltWhen(b.s)) + "</small>" : "")) + "</span>";
         }).join("") + '<i class="lt-nowl" style="left:' + pc(now) + '%"></i></span></div>';
-    }).join("") : '<div class="fm-empty">' + (g.id === "fav" ? "No favorites yet. Highlight a channel and press ☰ (or hold OK) to add it here." :
+    }).join("") : '<div class="fm-empty">' + (g.id === "search" ? (LT.q ? "No channel matches “" + esc(LT.q) + "”. OK to search again." : "Press OK and type part of a channel's name.") : g.id === "fav" ? "No favorites yet. Highlight a channel and press ☰ (or hold OK) to add it here." :
                                                g.id === "recent" ? "Channels you watch show up here." : "Nothing here.") + "</div>";
     lEl.classList.toggle("fade-top", cStart > 0);
     lEl.classList.toggle("fade-bot", cStart + LT_VIS < list.length);
@@ -315,12 +390,19 @@
       (focusChan.local ? " · " + esc(focusChan.local) + " station" : "") + " · plays in VLC</span>";
     else info.innerHTML = '<span class="lt-time">Your channels, sorted like cable. ▶ into the guide, OK watches, ☰ on a channel adds it to Favorites.</span>';
     ltPreviewFor(LT.side === "list" && !LT.pop && !LT.away && !ambient ? focusChan : null);   // not over the options card
-    document.getElementById("ltFoot").textContent = LT.pop ? "▲ ▼ choose · OK select · Back cancels" :
+    document.getElementById("ltFoot").textContent = LT.pop && LT.pop.kb ? "Arrows choose · OK types · ✓ shows the channels · Back closes the keyboard" :
+      LT.pop ? "▲ ▼ choose · OK select · Back cancels" :
       LT.side === "list" ? "▲ ▼ channel · ◀ ▶ time · OK watch · ☰ options · Back to groups" : "▲ ▼ browse · ▶ or OK opens the guide · Back closes";
     var box = document.getElementById("ltPop");
     document.getElementById("livetv").classList.toggle("popping", !!LT.pop);
     box.classList.toggle("open", !!LT.pop);
-    if (LT.pop) box.innerHTML = "<h3>" + esc(LT.pop.title) + "</h3>" + (LT.pop.sub ? "<p>" + esc(LT.pop.sub) + "</p>" : "") + '<div class="btns">' +
+    box.classList.toggle("wide", !!(LT.pop && LT.pop.kb));
+    if (LT.pop && LT.pop.kb) {                            // the search keyboard, the same one Files uses for names
+      var n = ltItem().list.length;
+      box.innerHTML = "<h3>Search channels</h3><p>" + (LT.q ? n.toLocaleString() + (n === 1 ? " channel" : " channels") + (n ? ": " + esc(ltItem().list.slice(0, 3).map(function (c) { return ltShowName(c.n); }).join(", ")) + (n > 3 ? " …" : "") : "") : "Type part of a name: “espn”, “fox news”, “hgtv”") + "</p>" +
+        '<div class="kbdisp' + (LT.q ? "" : " empty") + '">' + esc(LT.q || "") + "▏</div>" + '<div class="zipgrid kbgrid">' +
+        LT_KB.map(function (k, i) { return '<div class="zipkey glass' + (i === LT.pop.idx ? " focus" : "") + '">' + esc(k) + "</div>"; }).join("") + "</div>";
+    } else if (LT.pop) box.innerHTML = "<h3>" + esc(LT.pop.title) + "</h3>" + (LT.pop.sub ? "<p>" + esc(LT.pop.sub) + "</p>" : "") + '<div class="btns">' +
       LT.pop.btns.map(function (b, i) { return '<div class="sbtn glass' + (i === LT.pop.f ? " focus" : "") + '">' + esc(b[1]) + "</div>"; }).join("") + "</div>";
   }
   function ltMenu(c) {                                    // a channel's options
@@ -356,7 +438,32 @@
     if (!n) LT.side = "groups";
     LT.ci = Math.min(LT.ci, Math.max(0, n - 1));
   }
+  var LT_KB = "abcdefghijklmnopqrstuvwxyz0123456789".split("").concat(["&", "+", "-", "␣", "⌫", "✓"]);
+  function ltKbNav(action) {                              // the search keyboard: ten keys a row
+    var p = LT.pop, n = LT_KB.length;
+    if (action === "back") { LT.pop = null; return; }
+    if (action === "left" && p.idx % 10) p.idx--;
+    else if (action === "right" && p.idx % 10 < 9 && p.idx < n - 1) p.idx++;
+    else if (action === "up" && p.idx > 9) p.idx -= 10;
+    else if (action === "down" && p.idx + 10 < n) p.idx += 10;
+    else if (action === "down" && p.idx < n - 2) p.idx = Math.min(n - 1, n - 2 + (p.idx % 10 >= 5 ? 1 : 0));   // ⌫ under the left half, ✓ the right
+    else if (action === "ok") {
+      var k = LT_KB[p.idx], q = LT.q || "";
+      if (k === "✓") { LT.pop = null; if (ltItem().list.length) { LT.side = "list"; LT.ci = 0; LT.ft = 0; LT.ti = ltNowBlock(ltItem().list[0]); } return; }
+      q = k === "⌫" ? q.slice(0, -1) : k === "␣" ? (q && q.slice(-1) !== " " ? q + " " : q) : q.length < 30 ? q + k : q;
+      LT.q = q;
+      var it = LT.items.filter(function (x) { return x.id === "search"; })[0], all = LT.items.filter(function (x) { return x.id === "all"; })[0];
+      if (it) it.list = ltSearch(q, all ? all.list : []);
+      LT.ci = 0;
+    }
+  }
+  function ltNowBlock(c) {                                // the show on now, in a channel's row
+    var bl = ltBlocks(c, Math.floor(Date.now() / 1800000) * 30), now = Date.now() / 60000, ti = 0;
+    bl.forEach(function (b, i) { if (b.s <= now) ti = i; });
+    return ti;
+  }
   function liveTvNav(action) {
+    if (LT.pop && LT.pop.kb) { ltKbNav(action); renderLiveTv(); return; }
     if (LT.pop) {                                        // the options card
       var p = LT.pop;
       if (action === "back") LT.pop = null;
@@ -377,6 +484,7 @@
     else if (LT.side === "groups") {
       if (action === "up") { step(-1); LT.ci = 0; }
       else if (action === "down") { step(1); LT.ci = 0; }
+      else if (g.id === "search" && (action === "ok" || !g.list.length)) { if (action === "ok" || action === "right") LT.pop = { kb: true, idx: 0 }; }
       else if ((action === "right" || action === "ok") && g.list.length) { LT.side = "list"; LT.ci = Math.min(LT.ci, g.list.length - 1); LT.ft = 0; atTime(); }   // back where you were
       else if (action === "ok") toast(g.id === "fav" ? "No favorites yet. ☰ on a channel adds one" : g.id === "recent" ? "Channels you watch show up here" : "Nothing here");
     } else {
@@ -451,7 +559,7 @@
     msg = !ltPreviewOn() ? "Preview is off" : !(app && app.liveTvPreview) ? "The preview plays on the TV" :
           st === "insecure" ? "No preview for this channel. OK watches it in VLC" : st === "error" ? "No picture for the preview. OK watches it in VLC" :
           st === "wait" ? "" : "Loading preview…";
-    el.innerHTML = ltMono(c.n) + "<span>" + esc(msg || ltShowName(c.n)) + "</span>";
+    el.innerHTML = ltMono(ltShowName(c.n)) + "<span>" + esc(msg || ltShowName(c.n)) + "</span>";
   }
   // The app read a playlist (after adding, refreshing or a day-old check).
   window.guestLiveTv = function (id, error, count) {
@@ -495,6 +603,9 @@
       if (hc) rows.push({ label: "International channels", value: ltAllCountries() ? "On" : "Off · " + ltCountryName(hc) + " only", adj: true, id: "ltregion",
                           note: ltAllCountries() ? "Channels from every country in your playlist, with a Countries section in the guide. ◀ ▶ turns it off." :
                                 "Live TV shows " + ltCountryName(hc) + " channels only, from this TV's location. ◀ ▶ adds channels from other countries." });
+      var luAll = load("livetvLineup");
+      if (luAll && luAll.ch && luAll.ch.length) rows.push({ label: "Channel numbers", value: ltLineup() ? (luAll.name || "Your cable lineup") + (LT.luCount ? " · " + LT.luCount + " matched" : "") : "Offshore's own", adj: true, id: "ltlineup",
+                  note: ltLineup() ? "Channels on your cable lineup have its numbers; the rest come after. ◀ ▶ switches to Offshore's own numbers." : "◀ ▶ uses your cable lineup's numbers again." });
       rows.push({ label: "Preview the highlighted channel", value: ltPreviewOn() ? "On" : "Off", adj: true, id: "ltpreview",
                   note: "A small, silent picture of the channel you stop on, at the top right of the guide. Only for channels on a secure (https) link." });
       rows.push({ label: "Hidden", value: nh ? nh + "  ›" : "Nothing hidden", act: true, id: "lthidden", note: "Channels, categories and countries you hid in Live TV. OK on one shows it again." });
@@ -534,6 +645,11 @@
     if (r && r.id === "ltregion" && (action === "ok" || action === "left" || action === "right")) {
       save("livetvRegion", ltAllCountries() ? "home" : "all");
       toast(ltAllCountries() ? "International channels on" : "International channels off: " + ltCountryName(ltHome()) + " only");
+      return;
+    }
+    if (r && r.id === "ltlineup" && (action === "ok" || action === "left" || action === "right")) {
+      save("livetvLineupOff", ltLineup() ? "1" : "0");
+      toast(ltLineup() ? "Channel numbers from your cable lineup" : "Offshore's own channel numbers");
       return;
     }
     if (r && r.id === "ltpreview" && (action === "ok" || action === "left" || action === "right")) {

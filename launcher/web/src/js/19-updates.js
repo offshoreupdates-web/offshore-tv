@@ -13,6 +13,11 @@
   // What's new: the notes for recent versions, newest first. Shown once after an update (a quiet notice with the
   // highlights) and in full under Settings > Updates & about > What's new. Written for the person on the couch.
   var CHANGELOG = [
+    ["0.21", "December 2026", ["Live TV: a live preview of the channel you're on, muted, at the top right of the guide, beside the show's title, time and description, like a cable box. Settings › Live TV turns it off",
+                              "Live TV search: type part of a channel's name and the guide shows the matches, best first",
+                              "Live TV puts your local stations and the networks everyone knows first (ABC, CBS, CNN, ESPN, HGTV…), and “your country only” now works with playlists that mark the country in each channel's id",
+                              "Live TV guide, polished: larger text for the sofa, clean channel names with an HD or 4K badge, a clear focus ring, the guide moving on by itself, and clearer hints",
+                              "Fixes Live TV playing the wrong channel after a playlist was read again, Favorites moving the wrong way, and slowdowns with very large playlists"]],
     ["0.20", "December 2026", ["Trackers, redesigned: your teams, the lottery and events in tidy columns on the home screen, with league logos and the next game, record and standing at a glance",
                               "Live now works like RedZone: one game at a time, jumping to a score, a team in the red zone, overtime or a close finish, for every league",
                               "Lottery: Powerball, Mega Millions and your state's games (Pennsylvania's from the PA Lottery), with the numbers, the next jackpot and when it's drawn. Settings › Sports, lottery & events",

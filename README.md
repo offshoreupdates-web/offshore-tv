@@ -62,7 +62,7 @@ The Amazon home screen stays installed underneath. Turn Offshore off and the TV 
 - Now playing for any music app, with album art and the audio output (HDMI, soundbar, Bluetooth).
 - Bluetooth, Wi-Fi, a sleep timer, screen mirroring, and receiving files from phones over LocalSend.
 - Files: browse the TV, USB drives and network folders; open, rename, copy, move and delete.
-- Live TV from your own M3U playlist (played in VLC) and internet radio from Radio Browser, local stations first.
+- Live TV from your own M3U playlist (played in VLC), with a cable-style guide, a live preview of the channel you're on and channel search; internet radio from Radio Browser, local stations first.
 - Task manager: memory, storage, recent apps, and uninstall by size and last use.
 
 **Settings**
