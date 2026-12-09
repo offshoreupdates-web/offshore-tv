@@ -2915,7 +2915,7 @@ final class Home {
         /** "ok", "novlc" (VLC isn't installed) or "gone" (that channel isn't in the playlist any more). */
         @JavascriptInterface
         public String liveTvPlay(String id, int pos, String title) {
-            String url = LiveTv.streamUrl(app, id, pos);
+            String url = LiveTv.streamUrl(app, id, pos, title);     // the same channel the guide showed, or "gone"
             if (url == null) return "gone";
             Intent v = new Intent(Intent.ACTION_VIEW);
             v.setDataAndType(Uri.parse(url), "video/*");

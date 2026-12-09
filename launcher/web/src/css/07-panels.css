@@ -79,18 +79,6 @@
   #livetv .fm-pl small, #radio .fm-pl small { display: inline; margin-left: 10px; font-size: 18px; }
   #livetv .fm-pl .tx, #radio .fm-pl .tx { display: flex; align-items: baseline; min-width: 0; }
   #livetv .foot, #radio .foot { margin-top: 4px; }
-  /* A guide row: monogram · channel and what's on now (with a thin progress line) · what's next · number. */
-  .lt-row { grid-template-columns: 56px minmax(0, 1.2fr) minmax(0, 1fr) 64px; height: 76px; border-radius: 26px; }
-  .lt-ch { display: flex; flex-direction: column; justify-content: center; min-width: 0; gap: 3px; }
-  .lt-ch .fm-n { font-size: 25px; line-height: 1.15; }
-  .lt-on { font-size: 19px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-  .lt-bar { display: block; width: 62%; height: 4px; border-radius: 2px; background: rgba(255,255,255,.16); overflow: hidden; margin-top: 2px; }
-  .lt-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
-  .lt-next { font-size: 19px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lt-next b { font-weight: 600; color: var(--text); margin-right: 6px; }
-  .fm-row.focus .lt-on, .fm-row.focus .lt-next { color: #3a3a3c; }
-  .fm-row.focus .lt-next b { color: #111; }
-  .fm-row.focus .lt-bar { background: rgba(0,0,0,.14); }
   /* The guide grid: number · channel · the next two hours, with a thin "now" line, like a cable box. */
   /* The header lines up with the rows: 24px padding + 74px number + 330px channel, then the timeline. */
   #livetv .fm-path { display: grid; grid-template-columns: 404px 1fr; align-items: end; height: 34px; padding: 0 24px; overflow: visible; }
@@ -124,7 +112,6 @@
   .lt-gi { flex: none; width: 34px; text-align: center; font-size: 26px; line-height: 1; }
   .fm-pl.focus .lt-gi { color: #111; }
   .lt-star { font-style: normal; font-size: .8em; color: #ffd60a; }
-  .fm-row.focus .lt-star { color: #c99700; }
   /* A file's options, the delete question and the rename keyboard: a card over the list, the list dimmed behind. */
   .fm-pop { position: absolute; left: 50%; top: 50%; width: 620px; transform: translate(-50%, -50%) scale(.96); padding: 36px 40px 34px; border-radius: 36px;
     opacity: 0; visibility: hidden; transition: opacity .2s var(--ease), transform .2s var(--ease), visibility 0s linear .2s;
@@ -166,3 +153,41 @@
   .rd-eq.on i:nth-child(2) { animation-delay: -.3s; } .rd-eq.on i:nth-child(3) { animation-delay: -.6s; }
   .fm-row.focus .rd-eq i { background: #111; }
   @keyframes rdEq { from { height: 5px; } to { height: 20px; } }
+
+  /* ---- Live TV polish (0.21) -----------------------------------------------------------------------------------------
+     Read from the sofa: body text 22px and details 18px at least; a solid panel so the home screen doesn't show
+     through; one clear focus (a white ring as well as the fill, so it shows on the light look too); numbers right-aligned
+     and tabular; the same hairline above the key hints as Settings. */
+  body:not(.light) #livetv { background: linear-gradient(180deg, rgb(34,37,45), rgb(17,19,24)); }   /* solid: nothing shows through */
+  #livetv .foot { flex: none; margin-top: 10px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.12); }
+  .light #livetv .foot { border-top-color: rgba(0,0,0,.1); }
+  .lt-b small, .lt-ht span, .lt-time, #livetv .fm-sum { font-variant-numeric: tabular-nums; }
+  .lt-num { text-align: right; padding-right: 18px; }
+  .lt-nm, .lt-b b { text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .lt-g { border-radius: 24px; }
+  .lt-g.on .lt-nm { font-weight: 600; }
+  .lt-b { padding: 0 12px; border-radius: 16px; }
+  .lt-b b { font-size: 22px; }
+  .lt-b small { font-size: 18px; }
+  .lt-b.focus { transform: scale(1.04); outline: 3px solid rgba(255,255,255,.9); outline-offset: 2px; }
+  .lt-b.focus b { text-shadow: none; }
+  .lt-nowl { width: 3px; margin-left: -1.5px; }
+  .lt-time, .lt-desc { font-size: 22px; }
+  .lt-ht span { font-size: 19px; }
+  .lt-h { font-size: 18px; }
+  .lt-mono { font-size: 17px; letter-spacing: .3px; }
+  .lt-mono.dk { color: #111; }
+  /* Quality from the playlist's name ("(1080p)", "HD"), as a quiet badge after the name. */
+  .lt-q { flex: none; font-style: normal; font-size: 13px; font-weight: 700; letter-spacing: .8px; padding: 2px 7px; border-radius: 6px;
+    border: 1.5px solid rgba(255,255,255,.35); color: rgba(255,255,255,.75); margin-left: -4px; }
+  /* Light look: the guide's blocks and the focused show need their own colours (white on white disappears). */
+  .light .lt-b { background: rgba(0,0,0,.07); }
+  .light .lt-b.none { background: rgba(0,0,0,.035); }
+  .light .lt-g.on { background: rgba(0,0,0,.06); }
+  .light .lt-b.focus { background: #1c1c1e; color: #fff; outline-color: rgba(0,0,0,.85); }
+  .light .lt-b.focus small, .light .lt-b.focus.none b { color: rgba(255,255,255,.75); }
+  .light .lt-nm, .light .lt-b b { text-shadow: none; }
+  .light .lt-q { border-color: rgba(0,0,0,.3); color: rgba(0,0,0,.6); }
+  .lt-cn { overflow: hidden; }                                 /* the badge stays in its column */
+  .lt-b.focus { transform: scale(1.02); }                       /* the ring already marks it; less overlap with the name */
+  .lt-b { z-index: 1; } .lt-b.focus { z-index: 2; } .lt-nowl { z-index: 0; opacity: .85; }   /* the now line runs behind the shows, never through a title */

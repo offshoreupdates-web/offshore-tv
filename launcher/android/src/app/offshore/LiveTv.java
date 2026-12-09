@@ -82,8 +82,15 @@ final class LiveTv {
     }
 
     /** The stream address for a channel, or null (only used to hand it to VLC). */
-    static String streamUrl(Context c, String id, int pos) {
-        try { return new JSONArray(read(chFile(c, id))).getJSONArray(pos).optString(2, null); } catch (Exception e) { return null; }
+    static String streamUrl(Context c, String id, int pos) { return streamUrl(c, id, pos, null); }
+
+    /** The stream at pos, only if that entry is still the channel named (a re-read playlist may have moved things). */
+    static String streamUrl(Context c, String id, int pos, String name) {
+        try {
+            JSONArray ch = new JSONArray(read(chFile(c, id))).getJSONArray(pos);
+            if (name != null && !name.isEmpty() && !name.equals(ch.optString(0))) return null;
+            return ch.optString(2, null);
+        } catch (Exception e) { return null; }
     }
 
     static String add(Context c, String name, String url, Done done) { return add(c, name, url, "", done, null); }
