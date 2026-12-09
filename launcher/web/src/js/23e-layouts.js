@@ -23,6 +23,7 @@
   function saveMyLayouts(kind, list) { var m = load("mylayouts") || {}; m[kind] = list; save("mylayouts", m); }
   // Values are always whole: an unset one is its default (so applying, comparing and Back all agree).
   function layNorm(kind, k, x) {
+    if (kind === "home" && k === "homeMod") return homeModNorm(x);
     if (kind === "home") return x == null ? (k in HL_BASE ? HL_BASE[k] : PREF_DEFAULTS[k]) : x;
     if (k === "ssPlace") return Object.assign({}, LAYOUTS[0][2], x || {});
     if (k === "ssOrder") { var o = (x || []).filter(function (id) { return MOD_ORDER.indexOf(id) >= 0; }); return o.concat(MOD_ORDER.filter(function (id) { return o.indexOf(id) < 0; })); }
@@ -33,14 +34,19 @@
     if (k === "ssSize") return x || "normal";
     return x;
   }
+  function laySame(a, b) {                                 // objects by their contents; 1 and "1" alike
+    return a && typeof a === "object" || b && typeof b === "object" ? layCanon(a) === layCanon(b) : String(a) === String(b);
+  }
   function layCanon(x) {                                   // JSON with keys in order, for comparing
     if (Array.isArray(x)) return "[" + x.map(layCanon).join(",") + "]";
     if (x && typeof x === "object") return "{" + Object.keys(x).sort().map(function (k) { return JSON.stringify(k) + ":" + layCanon(x[k]); }).join(",") + "}";
     return JSON.stringify(x == null ? null : x);
   }
   function laySnap(kind) { var v = {}; LAY[kind].keys.forEach(function (k) { v[k] = JSON.parse(JSON.stringify(layNorm(kind, k, PREFS[k]))); }); return v; }
+  function layFull(kind, v) { return kind === "home" && !("homeMod" in v) ? Object.assign({ homeMod: {} }, v) : v; }   // saved before moves existed: none
   function layIs(kind, v) {                                // is this what's showing? (only the settings the layout has)
-    return Object.keys(v).every(function (k) { return LAY[kind].keys.indexOf(k) < 0 || layCanon(layNorm(kind, k, v[k])) === layCanon(layNorm(kind, k, PREFS[k])); });
+    v = layFull(kind, v);
+    return Object.keys(v).every(function (k) { return LAY[kind].keys.indexOf(k) < 0 || laySame(layNorm(kind, k, v[k]), layNorm(kind, k, PREFS[k])); });
   }
   // The name for Settings: yours first (it may have started from a ready-made one), then ready-made, else Custom.
   function layName(kind) {
@@ -51,6 +57,7 @@
     return p ? p.name : "Custom";
   }
   function layApply(kind, v, extra) {
+    v = layFull(kind, v);
     Object.keys(v).forEach(function (k) { if (LAY[kind].keys.indexOf(k) >= 0) PREFS[k] = JSON.parse(JSON.stringify(layNorm(kind, k, v[k]))); });
     if (kind === "home") {
       HL_EXTRA.forEach(function (k) { PREFS[k] = extra && k in extra ? extra[k] : HP.extra[k]; });   // Game day's sports go back

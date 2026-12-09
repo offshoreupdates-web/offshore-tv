@@ -38,6 +38,7 @@
   function linkValue(key) {
     if (key === "homeLayout") return layName("home") + (FIT.shrunk.length ? " · fitted" : "");
     if (key === "ssEdit") return "Place, size and order";
+    if (key === "homeDesign" || key === "ssDesign") return "Drag things around";
     if (key === "speedTest") { var st = load("speedtest"); return SPD.running ? "Testing…" : st ? Math.round(st.down) + " Mbps · " + ago2(st.t) : "Not run yet"; }
     if (key === "location") {
       if (!LOC) return "Finding…";

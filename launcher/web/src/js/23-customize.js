@@ -2,8 +2,8 @@
   // and Save settings stay at the bottom of the first list.
   var GROUPS = [
     { id: "look", label: "Appearance", keys: ["theme", "font", "accent", "glass", "tint", "focusStyle", "focusFx", "tileShape", "tileDim", "motion", "lite", "wxFx", "npFull", "bg", "speed"] },
-    { id: "saver", label: "Screensaver", keys: ["ambient", "ssStyle", "ssLayout", "ssEdit", "ssSize", "ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"] },
-    { id: "info", label: "Home screen", keys: ["homeLayout", "g:kw", "cards", "homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "homeSun", "homeUv", "trackStyle", "beach", "homeInfo", "homeInfoSize", "homeHero", "homeBar", "homeHint", "edges", "tileAuto", "tileOrder", "hiddenTiles"] },
+    { id: "saver", label: "Screensaver", keys: ["ambient", "ssStyle", "ssLayout", "ssEdit", "ssDesign", "ssSize", "ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"] },
+    { id: "info", label: "Home screen", keys: ["homeLayout", "homeDesign", "g:kw", "cards", "homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "homeSun", "homeUv", "trackStyle", "beach", "homeInfo", "homeInfoSize", "homeHero", "homeBar", "homeHint", "edges", "tileAuto", "tileOrder", "hiddenTiles"] },
     // Keep watching and the apps that feed it, together in one folder inside Home screen. In use order, not A to Z.
     { id: "kw", label: "Keep watching", parent: "info", keys: ["kw", "kwWhere", "plex", "foxRead"], fixed: true },
     { id: "sport", label: "Sports, lottery & events", keys: ["sports", "leagues", "teams", "liveCycle", "lottoGames", "events"] },
@@ -38,10 +38,10 @@
   var GROUP_SECTIONS = {
     look: [["Theme", ["theme", "accent", "font", "lite"]], ["Glass", ["glass", "tint"]], ["Highlight", ["focusStyle", "focusFx", "tileShape", "tileDim"]],
            ["Background", ["bg", "speed", "wxFx"]], ["Motion", ["motion", "npFull"]]],
-    info: [["Layout", ["homeLayout", "homeHero", "homeBar", "homeHint", "edges"]],
+    info: [["Layout", ["homeLayout", "homeDesign", "homeHero", "homeBar", "homeHint", "edges"]],
            ["Clock & weather", ["homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "homeSun", "homeUv"]],
            ["Beach & scores", ["homeInfo", "homeInfoSize", "beach", "trackStyle"]], ["Apps", ["g:kw", "cards", "tileAuto", "tileOrder", "hiddenTiles"]]],
-    saver: [["When", ["ambient", "ssStyle"]], ["Layout", ["ssLayout", "ssEdit", "ssSize"]], ["What it shows", ["ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"]]],
+    saver: [["When", ["ambient", "ssStyle"]], ["Layout", ["ssLayout", "ssEdit", "ssDesign", "ssSize"]], ["What it shows", ["ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"]]],
     notif: [["Alerts", ["alertsOn", "alertSound", "webhook"]], ["Pop-ups", ["gameNotices", "lottoNotices", "updNotices", "notifPos", "pauseN"]]],
     media: [["Music", ["music", "artLookup", "soundOut"]], ["Sounds", ["sounds", "notifySound", "sleep", "soundFind", "soundMine"]]],
     sport: [["Sports", ["sports", "leagues", "teams", "liveCycle"]], ["Lottery & events", ["lottoGames", "events"]]],
@@ -506,8 +506,8 @@
   // Settings > Home screen > Layout: ready-made home screens. The Settings list steps away and a slim chooser runs
   // along the bottom, so each one is tried on the real home screen (◀ ▶), kept (OK) or undone (Back). Auto-fit
   // (fitHome) keeps every one tidy whatever the TV's content.
-  var HL_KEYS = ["homeClock", "homeInfo", "homeClockSize", "homeInfoSize", "homeWeek", "homeAir", "beach", "homeHero", "homeBar", "homeHint", "edges"];
-  var HL_BASE = { homeClock: "show", homeInfo: "left", homeClockSize: 1, homeInfoSize: 1, homeWeek: "show", homeAir: "show", beach: "show",
+  var HL_KEYS = ["homeMod", "homeClock", "homeInfo", "homeClockSize", "homeInfoSize", "homeWeek", "homeAir", "beach", "homeHero", "homeBar", "homeHint", "edges"];
+  var HL_BASE = { homeMod: {}, homeClock: "show", homeInfo: "left", homeClockSize: 1, homeInfoSize: 1, homeWeek: "show", homeAir: "show", beach: "show",
                   homeHero: "show", homeBar: "auto", homeHint: "show", edges: "normal" };
   var HOME_LAYOUTS = [
     ["classic", "Offshore", "Offshore's own, the default: clock and weather top right, beach and scores top left, every label showing.", {}],
@@ -526,7 +526,7 @@
     for (var i = HOME_LAYOUTS.length - 1; i >= 0; i--) {                 // the most specific match first (Game day over Classic)
       var v = hlValues(i);
       if (HL_KEYS.concat(Object.keys(HOME_LAYOUTS[i][3])).every(function (k) {
-        return String(PREFS[k] == null ? HL_BASE[k] : PREFS[k]) === String(v[k]); })) return HOME_LAYOUTS[i][1];
+        return laySame(PREFS[k] == null ? HL_BASE[k] : PREFS[k], v[k]); })) return HOME_LAYOUTS[i][1];
     }
     return "Custom";
   }
@@ -587,7 +587,7 @@
     }
   }
   function layoutPreview() {                        // the screensaver behind the list while the layout is edited
-    var on = custOpen && (custMode === "ssLayout" || custMode === "ssItem" || custMode === "ssPick"), was = document.body.classList.contains("laying");
+    var on = custOpen && (custMode === "ssLayout" || custMode === "ssItem" || custMode === "ssPick" || custMode === "design" && DZ.tab === "saver"), was = document.body.classList.contains("laying");
     if (on && !was) { document.body.classList.add("laying", "ambient"); calKey = ""; renderCal(); feedsStart(); fitSaverSoon(); }
     else if (!on && was) { document.body.classList.remove("laying"); if (!ambient) { document.body.classList.remove("ambient"); feedsStop(); } }
   }
@@ -919,7 +919,8 @@
   function renderCustom() {
     homePickShow();
     bgGalShow();
-    if (custMode === "homeLayout" || custMode === "ssPick" || custMode === "bggal") return;   // the chooser / gallery along the bottom replaces the list
+    designShow();
+    if (custMode === "homeLayout" || custMode === "ssPick" || custMode === "bggal" || custMode === "design") return;   // the chooser / gallery / designer card replaces the list
     layoutPreview();
     taskWatch();
     if (/^bg(photos|live|clips|pics)?$/.test(custMode) && !previewing) { previewing = true; document.body.classList.add("previewing"); previewBg(custRows()[custRow]); }
@@ -1086,6 +1087,7 @@
     if (app && app.devicesIdle) app.devicesIdle();          // stop listening for Bluetooth and Wi-Fi scans
     homePickShow();
     bgGalShow();
+    designShow();                                          // the phone designer never outlives its screen
     layoutPreview();
     taskWatch();
     endPreview();
@@ -1114,6 +1116,7 @@
   function custNav(action) {
     if (custMode === "homeLayout" || custMode === "ssPick") { homePickNav(action); return; }                         // undoes, then back to setup if from there
     if (custMode === "bggal") { bgGalNav(action); return; }
+    if (custMode === "design") { if (action === "back") { backTo(DZ.from); renderCustom(); } return; }
     if (action === "back" && BGP.from && custMode === BGP.from && (custMode !== "bglive" || !vidGroup)) {   // a list the gallery opened: back to it
       BGP.from = ""; custMode = "bggal"; renderCustom(); return;
     }
@@ -1543,7 +1546,7 @@
       else if (pr.key === "save") { if (action === "ok") savePrefs(); }
       else if (pr.key === "delrecv") { if (action === "ok") { deleteReceived(); } }
       else if (pr.action) { if (action === "ok") { PREFS = JSON.parse(JSON.stringify(PREF_DEFAULTS)); applyPrefs(null); custDirty = true; toast("Defaults restored · Save settings to keep them"); } }
-      else if (pr.link) { if (action !== "left") { custMode = pr.link === "bg" ? "bggal" : pr.link; custRow = 0; if (pr.link === "teams") loadTeams(); } }
+      else if (pr.link) { if (action !== "left") { if (pr.link === "design") { DZ.from = pr.key; DZ.tab = pr.key === "ssDesign" ? "saver" : "home"; } custMode = pr.link === "bg" ? "bggal" : pr.link; custRow = 0; if (pr.link === "teams") loadTeams(); } }
       else {
         var v = prefValue(pr), n = pr.opts.length;
         v = action === "left" ? (v + n - 1) % n : (v + 1) % n;   // ◀ back, ▶ or OK forward

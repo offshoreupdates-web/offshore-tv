@@ -28,6 +28,7 @@ The Amazon home screen stays installed underneath. Turn Offshore off and the TV 
 **Home screen**
 - Apps in one row, most used first. Move, pin, hide or uninstall them from the remote; new apps get a tile automatically.
 - Seven ready-made layouts (Offshore, Mirrored, Game day, Clean, Big & clear, Apps only, Cinema). Panels resize so nothing overlaps. Save your own with a name.
+- Design on your phone: open the address the TV shows and drag the clock, apps, bar and screensaver items anywhere on a picture of your TV, change sizes, colours, font and glass, and the TV follows as you go.
 - **Keep watching**: the show or film you were in and how far you got, for any app that reports playback to Android
   (Netflix, YouTube, Prime Video, Disney+, Plex, Fox One and others). Link a Plex account for Plex's own list; Plex's
   code sign-in means Offshore never sees your password.

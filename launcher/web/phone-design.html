@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Design your TV</title>
+<!-- Offshore › Design on your phone. Served by the TV (DesignLink.java) while that screen is open. It draws the TV from
+     the boxes the TV reports and sends one small change at a time; the TV checks each one before using it. -->
+<style>
+  :root { --bg: #0f1720; --card: #18222d; --line: #2c3946; --text: #f2f4f7; --dim: #9aa7b4; --blue: #0a84ff; --sel: #ffd60a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font: 16px system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 16px calc(28px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 22px; margin: 4px 0 2px; } h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 26px 0 10px; }
+  p { color: var(--dim); line-height: 1.45; margin: 6px 0; }
+  input, select, button { font: inherit; color: inherit; }
+  input[type=text], input[inputmode], select { width: 100%; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+  button { border: 0; border-radius: 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); cursor: pointer; }
+  button.main { background: var(--blue); border-color: var(--blue); font-weight: 600; }
+  button:disabled { opacity: .45; }
+  .msg { background: #3a1f1f; color: #ffb4ab; padding: 11px 13px; border-radius: 12px; margin: 12px 0; display: none; } .msg.on { display: block; }
+  .tabs { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 3px; margin: 14px 0 12px; }
+  .tabs button { flex: 1; border: 0; background: none; padding: 9px; border-radius: 9px; color: var(--dim); }
+  .tabs button.on { background: #2b3947; color: var(--text); font-weight: 600; }
+  /* The TV: a 16:9 picture; each item a box where it really is on the screen. */
+  .tv { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: linear-gradient(160deg, #1d3a52, #0d1a26 60%, #142231);
+        border: 6px solid #05080b; box-shadow: 0 10px 30px rgba(0,0,0,.45); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .tv .safe { position: absolute; inset: 2.6% 2.1%; border: 1px dashed rgba(255,255,255,.12); border-radius: 4px; pointer-events: none; }
+  .it { position: absolute; border-radius: 6px; background: rgba(255,255,255,.13); border: 1.5px solid rgba(255,255,255,.45);
+        display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px; font-size: 11px; line-height: 1.15;
+        color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); overflow: hidden; cursor: grab; }
+  .it.sel { border-color: var(--sel); background: rgba(255,214,10,.2); z-index: 2; }
+  .it.drag { cursor: grabbing; opacity: .9; }
+  .hint { font-size: 13px; color: var(--dim); text-align: center; margin: 8px 0 0; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 14px; }
+  .panel .nm { font-weight: 600; font-size: 18px; margin-bottom: 8px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .row label { flex: none; } .row .ctl { flex: 1; display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .seg button { padding: 7px 11px; border-radius: 9px; font-size: 14px; }
+  .seg button.on { background: var(--blue); border-color: var(--blue); }
+  .sw { width: 50px; height: 30px; border-radius: 15px; background: #3a4754; position: relative; border: 0; padding: 0; flex: none; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .sw.on { background: #30d158; } .sw.on::after { left: 23px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { padding: 9px 13px; border-radius: 20px; }
+  .chips button.on { background: var(--blue); border-color: var(--blue); }
+  .chips button.mine { border-style: dashed; }
+  .save { display: flex; gap: 8px; margin-top: 12px; } .save input { flex: 1; }
+  .foot { display: flex; gap: 10px; margin-top: 26px; } .foot button { flex: 1; }
+  .status { font-size: 13px; color: var(--dim); text-align: center; margin-top: 18px; }
+  .code { font-size: 28px; letter-spacing: .3em; text-align: center; }
+  [hidden] { display: none !important; }
+</style></head>
+<body><main>
+  <section id="pair">
+    <h1>Design your TV</h1>
+    <p>Enter the 4-digit code shown on the TV.</p>
+    <div class="msg" id="pairMsg"></div>
+    <input id="code" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="one-time-code" class="code" aria-label="Code from the TV">
+    <div class="foot"><button class="main" id="pairBtn">Connect</button></div>
+  </section>
+
+  <section id="app" hidden>
+    <h1>Design your TV</h1>
+    <p id="sub">Drag things on the picture. Tap one to change its size or hide it.</p>
+    <div class="tabs" role="tablist"><button id="tHome" role="tab">Home screen</button><button id="tSaver" role="tab">Screensaver</button></div>
+    <div class="msg" id="appMsg"></div>
+    <div class="tv" id="tv" aria-label="Your TV screen"><div class="safe"></div></div>
+    <div class="hint" id="tvHint">Drag to move · Tap to pick</div>
+
+    <div class="panel" id="itemPanel" hidden></div>
+    <div id="hiddenWrap" hidden><h2>Hidden</h2><div class="chips" id="hiddenList"></div></div>
+
+    <div id="lookWrap"><h2>Look</h2><div class="panel" id="look"></div></div>
+
+    <h2>Layouts</h2>
+    <div class="chips" id="layouts"></div>
+    <div class="save"><input type="text" id="saveName" maxlength="30" placeholder="Name this design"><button class="main" id="saveBtn">Save</button></div>
+
+    <div class="foot"><button id="resetBtn">Put it back how it was</button></div>
+    <div class="status" id="status">Connected</div>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var KEY = "", S = null, tab = "home", sel = "", drag = null, busy = 0, pollT = 0, lastT = 0, holdUntil = 0, queue = [];
+  var $ = function (id) { return document.getElementById(id); };
+  try { KEY = sessionStorage.getItem("dzkey") || ""; } catch (e) { }
+
+  function req(method, path, body) {
+    return fetch(path + (path.indexOf("?") < 0 ? "?" : "&") + "k=" + encodeURIComponent(KEY), {
+      method: method, headers: body ? { "Content-Type": "text/plain" } : {}, body: body || undefined, cache: "no-store"
+    }).then(function (r) { return r.json().then(function (j) { if (r.status === 401) unpaired(j.error); if (!r.ok) throw new Error(j.error || "Something went wrong"); return j; }); });
+  }
+  function unpaired(why) {
+    KEY = ""; try { sessionStorage.removeItem("dzkey"); } catch (e) { }
+    $("app").hidden = true; $("pair").hidden = false; clearTimeout(pollT);
+    if (why) { $("pairMsg").textContent = why; $("pairMsg").classList.add("on"); }
+  }
+  function say(t) { var m = $("appMsg"); m.textContent = t || ""; m.classList.toggle("on", !!t); }
+
+  // ---- Pairing ----
+  $("pairBtn").onclick = function () {
+    var c = $("code").value.trim();
+    if (!/^\d{4}$/.test(c)) { $("pairMsg").textContent = "The code is 4 digits."; $("pairMsg").classList.add("on"); return; }
+    fetch("/pair", { method: "POST", headers: { "Content-Type": "text/plain" }, body: c, cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.key) { $("pairMsg").textContent = j.error || "That didn't work. Try again."; $("pairMsg").classList.add("on"); return; }
+        KEY = j.key; try { sessionStorage.setItem("dzkey", KEY); } catch (e) { }
+        start();
+      }).catch(function () { $("pairMsg").textContent = "Can't reach the TV. Is Design on your phone still open on it?"; $("pairMsg").classList.add("on"); });
+  };
+  $("code").addEventListener("keydown", function (e) { if (e.key === "Enter") $("pairBtn").onclick(); });
+
+  function start() { $("pair").hidden = true; $("app").hidden = false; poll(); }
+
+  // ---- Keeping up with the TV ----
+  function poll() {
+    clearTimeout(pollT);
+    if (!KEY) return;
+    if (drag || busy || Date.now() < holdUntil) { pollT = setTimeout(poll, 300); return; }
+    req("GET", "/state").then(function (s) {
+      $("status").textContent = "Connected";
+      if (drag || busy || Date.now() < holdUntil) return;     // a change went out meanwhile: this picture is older
+      if (s && s.items && s.t !== lastT) { lastT = s.t; S = s; tab = s.tab; draw(); }
+    }).catch(function (e) { if (KEY) $("status").textContent = "Trying to reach the TV…"; })
+      .then(function () { pollT = setTimeout(poll, 1500); });
+  }
+  // Changes go one at a time, in order. A move still waiting is replaced by a newer move of the same item.
+  function send(change) {
+    return new Promise(function (done) {
+      var last = queue[queue.length - 1];
+      if (change.op === "move" && last && !last.sent && last.c.op === "move" && last.c.id === change.id) { last.c = change; last.done.push(done); }
+      else queue.push({ c: change, done: [done] });
+      pump();
+    });
+  }
+  function pump() {
+    if (busy || !queue.length) return;
+    var q = queue[0]; q.sent = true; busy = 1;
+    req("POST", "/set", JSON.stringify(q.c)).then(function () { say(""); })
+      .catch(function (e) { if (KEY) say(e.message === "Failed to fetch" ? "Can't reach the TV." : e.message); })
+      .then(function () {
+        queue.shift(); busy = 0; holdUntil = Date.now() + 1100;          // the TV redraws, then reports
+        q.done.forEach(function (f) { f(); });
+        if (queue.length) pump(); else { clearTimeout(pollT); pollT = setTimeout(poll, 1150); }
+      });
+  }
+
+  // ---- Drawing ----
+  function scale() { return $("tv").clientWidth / 1920; }
+  function itemOf(id) { return S && S.items.filter(function (x) { return x.id === id; })[0]; }
+  function draw() {
+    $("tHome").classList.toggle("on", tab === "home"); $("tSaver").classList.toggle("on", tab === "saver");
+    $("sub").textContent = tab === "home" ? "Drag things on the picture. Tap one to change its size or hide it."
+      : "Drag items to nudge them, or move them to another corner. Tap one for its size.";
+    var tv = $("tv"), k = scale();
+    [].slice.call(tv.querySelectorAll(".it")).forEach(function (n) { n.remove(); });
+    S.items.forEach(function (it) {
+      if (!it.box || it.hidden) return;
+      var n = document.createElement("div");
+      n.className = "it" + (it.id === sel ? " sel" : ""); n.dataset.id = it.id; n.textContent = it.name;
+      n.style.left = it.box.x * k + "px"; n.style.top = it.box.y * k + "px";
+      n.style.width = Math.max(18, it.box.w * k) + "px"; n.style.height = Math.max(14, it.box.h * k) + "px";
+      tv.appendChild(n);
+    });
+    var hid = S.items.filter(function (it) { return it.hidden; });
+    $("hiddenWrap").hidden = !hid.length;
+    $("hiddenList").innerHTML = "";
+    hid.forEach(function (it) { var b = document.createElement("button"); b.textContent = "Show " + it.name; b.onclick = function () { send({ op: "hide", id: it.id, on: false }); }; $("hiddenList").appendChild(b); });
+    drawItem(); drawLook(); drawLayouts();
+  }
+  function drawItem() {
+    var p = $("itemPanel"), it = itemOf(sel);
+    p.hidden = !it || it.hidden;
+    if (p.hidden) return;
+    p.innerHTML = "";
+    var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = it.name; p.appendChild(nm);
+    if (it.sizes && it.sizes.length) {
+      var r = row("Size");
+      r.ctl.appendChild(seg(it.sizes, it.size, function (v) { send({ op: "size", id: it.id, size: v }); }));
+      p.appendChild(r.el);
+    }
+    if (S.places && it.place) {
+      var r2 = row("Where"), sg = seg(S.places.filter(function (x) { return x[0] !== "off"; }), it.place, function (v) { send({ op: "place", id: it.id, place: v }); });
+      r2.ctl.appendChild(sg); p.appendChild(r2.el);
+    }
+    if (it.canHide) {
+      var r3 = row("Show"), sw = document.createElement("button");
+      sw.className = "sw on"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", "true"); sw.setAttribute("aria-label", "Show " + it.name);
+      sw.onclick = function () { sel = ""; send({ op: "hide", id: it.id, on: true }); };
+      r3.ctl.appendChild(sw); p.appendChild(r3.el);
+    }
+    if (it.dx || it.dy) {
+      var r4 = row("Position"), b = document.createElement("button");
+      b.textContent = "Back to its spot"; b.onclick = function () { send({ op: "move", id: it.id, dx: 0, dy: 0 }); };
+      r4.ctl.appendChild(b); p.appendChild(r4.el);
+    }
+  }
+  function drawLook() {
+    var p = $("look"), keys = Object.keys(S.style || {});
+    $("lookWrap").hidden = !keys.length; p.innerHTML = "";
+    keys.forEach(function (k) {
+      var st = S.style[k], r = row(st.label);
+      r.ctl.appendChild(seg(st.opts, S.values[k], function (v) { send({ op: "set", key: k, value: v }); }));
+      p.appendChild(r.el);
+    });
+  }
+  function drawLayouts() {
+    var c = $("layouts"); c.innerHTML = "";
+    (S.layouts || []).forEach(function (l) {
+      var b = document.createElement("button"); b.textContent = l.name;
+      b.className = (l.name === S.current ? "on" : "") + (l.mine ? " mine" : "");
+      b.onclick = function () { send({ op: "layout", name: l.name }); };
+      c.appendChild(b);
+    });
+  }
+  function row(label) {
+    var el = document.createElement("div"), lb = document.createElement("label"), ctl = document.createElement("div");
+    el.className = "row"; lb.textContent = label; ctl.className = "ctl"; el.appendChild(lb); el.appendChild(ctl);
+    return { el: el, ctl: ctl };
+  }
+  function seg(opts, cur, pick) {
+    var s = document.createElement("div"); s.className = "seg";
+    opts.forEach(function (o) {
+      var b = document.createElement("button"); b.textContent = o[1];
+      if (String(o[0]) === String(cur)) b.className = "on";
+      b.onclick = function () { pick(o[0]); };
+      s.appendChild(b);
+    });
+    return s;
+  }
+
+  // ---- Dragging on the picture ----
+  $("tv").addEventListener("pointerdown", function (e) {
+    var n = e.target.closest && e.target.closest(".it");
+    if (!n) { sel = ""; if (S) draw(); return; }
+    var it = itemOf(n.dataset.id); if (!it) return;
+    sel = it.id;
+    [].slice.call($("tv").querySelectorAll(".it")).forEach(function (x) { x.classList.toggle("sel", x === n); });
+    drawItem();
+    drag = { n: n, it: it, x: e.clientX, y: e.clientY, l: parseFloat(n.style.left), t: parseFloat(n.style.top), moved: false, sent: 0 };
+    n.classList.add("drag"); n.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  $("tv").addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var mx = e.clientX - drag.x, my = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(mx) + Math.abs(my) < 4) return;
+    drag.moved = true;
+    drag.n.style.left = drag.l + mx + "px"; drag.n.style.top = drag.t + my + "px";
+    var now = Date.now();
+    if (now - drag.sent > 180) { drag.sent = now; sendMove(mx, my); }          // the TV follows while you drag
+  });
+  function sendMove(mx, my) { var k = scale(); return send({ op: "move", id: drag.it.id, dx: Math.round(drag.it.dx + mx / k), dy: Math.round(drag.it.dy + my / k) }); }
+  function endDrag(e) {
+    if (!drag) return;
+    var d = drag, k = scale();
+    d.n.classList.remove("drag");
+    if (d.moved) {
+      var mx = e.clientX - d.x, my = e.clientY - d.y;
+      sendMove(mx, my);
+      // The phone's own picture moves now, so the next drag starts from here (the TV's report follows).
+      d.it.dx = Math.round(d.it.dx + mx / k); d.it.dy = Math.round(d.it.dy + my / k);
+      if (d.it.box) { d.it.box.x += mx / k; d.it.box.y += my / k; }
+    }
+    drag = null;
+  }
+  $("tv").addEventListener("pointerup", endDrag);
+  $("tv").addEventListener("pointercancel", endDrag);
+  window.addEventListener("resize", function () { if (S) draw(); });
+
+  // ---- Buttons ----
+  $("tHome").onclick = function () { if (tab !== "home") { sel = ""; send({ op: "tab", tab: "home" }); } };
+  $("tSaver").onclick = function () { if (tab !== "saver") { sel = ""; send({ op: "tab", tab: "saver" }); } };
+  $("saveBtn").onclick = function () {
+    var n = $("saveName").value.trim();
+    if (!n) { $("saveName").focus(); return; }
+    send({ op: "save", name: n }).then(function () { $("saveName").value = ""; });
+  };
+  $("resetBtn").onclick = function () { if (confirm("Put everything back how it was when you opened Design on your phone?")) send({ op: "reset" }); };
+
+  if (KEY) start();
+})();
+</script>
+</body></html>

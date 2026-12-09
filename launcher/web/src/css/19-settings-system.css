@@ -53,3 +53,22 @@
   .hp-foot { display: flex; justify-content: center; gap: 6px 22px; padding: 4px 0 0; font-size: 18px; }
   .pick-saver .hp-k { display: block; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-2); }
   .pick-saver .hp-desc { display: block; text-align: center; white-space: normal; font-size: 22px; color: var(--text-2); padding: 0 40px; }
+
+  /* Design on your phone: Settings steps aside so the real screen shows. The card says where to go and the code; once
+     a phone is connected it shrinks to a small note in the corner, out of the way of what's being moved. */
+  body.designing #cust, body.designing .hint, body.designing #pills { visibility: hidden; opacity: 0; }
+  .dzcard { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 46;
+    width: 760px; padding: 36px 44px 26px; border-radius: 34px; text-align: center; flex-direction: column; gap: 6px; }
+  body.designing .dzcard { display: flex; }
+  .dzcard .dz-k { font-size: 22px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .7; margin-bottom: 10px; }
+  .dzcard .dz-line { font-size: 26px; opacity: .82; }
+  .dzcard .dz-url { font-size: 40px; font-weight: 600; margin: 4px 0 14px; letter-spacing: .01em; }
+  .dzcard .dz-code { font-size: 76px; font-weight: 700; letter-spacing: .12em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .dzcard .dz-big { font-size: 40px; font-weight: 600; margin: 2px 0 6px; }
+  .dzcard .dz-foot { margin-top: 18px; font-size: 20px; opacity: .75; }
+  body.designing.dz-paired .dzcard { left: 40px; top: auto; bottom: 40px; transform: none; width: auto; max-width: 520px;
+    padding: 14px 24px; border-radius: 24px; text-align: left; gap: 2px; }
+  body.designing.dz-paired .dzcard .dz-k { font-size: 16px; margin: 0; }
+  body.designing.dz-paired .dzcard .dz-big { font-size: 24px; margin: 0; }
+  body.designing.dz-paired .dzcard .dz-line { font-size: 18px; }
+  body.designing.dz-paired .dzcard .dz-foot { margin-top: 6px; font-size: 16px; }

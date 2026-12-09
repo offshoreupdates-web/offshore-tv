@@ -10,6 +10,8 @@
     ssStocks: "Indexes and stocks to follow, from Nasdaq. Prices can be delayed; after-hours prices are marked.",
     ssCrypto: "Coins to follow, priced by Coinbase, with the change over the last 24 hours.",
     ssLayout: "Ready-made screensavers to try live, Offshore's own first, and the ones you've saved. Make your own and give it a name.",
+    ssDesign: "Open a page on your phone that shows this screensaver. Drag each item where you want it, change its size, hide it or move it to another corner, and the TV follows as you go. Save it as one of your layouts.",
+    homeDesign: "Open a page on your phone that shows this home screen. Drag the clock, the beach & scores row, the apps and the bar anywhere, change sizes, colours, font and glass, and the TV follows as you go. Save it as one of your layouts.",
     ssEdit: "Put each item in a corner or the centre, change its size and order, or turn it off. Save it as a layout of your own from Layout.",
     ssSize: "Larger text for watching from across the room.",
     homeClock: "The glass panel with the time, date and weather: top right, top left, or off for a cleaner photo.",

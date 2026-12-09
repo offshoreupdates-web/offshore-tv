@@ -183,7 +183,7 @@ final class Home {
         if (soundPool != null) soundPool.release();
         main.removeCallbacks(sleeper);
         try { radioStop(false); } catch (Exception ignored) { }                 // no page left to stop it from
-        try { if (calLink != null) calLink.stop(); if (liveLink != null) liveLink.stop(); } catch (Exception ignored) { }
+        try { if (calLink != null) calLink.stop(); if (liveLink != null) liveLink.stop(); if (designLink != null) designLink.stop(); } catch (Exception ignored) { }
     }
 
     void detach() {
@@ -719,6 +719,7 @@ final class Home {
 
     private volatile long sleepAt;
     private volatile CalendarLink calLink;   // the "add a calendar from your phone" form while its screen is open
+    private volatile DesignLink designLink;  // Settings › Home screen › Design on your phone, while that screen is open
     private volatile CalendarLink liveLink;  // the same form in playlist mode (Settings > Live TV > Add from your phone)
 
     /** Downloads for the page (feeds, quotes, calendars, air quality): a few at a time, never a thread per request. */
@@ -3147,6 +3148,46 @@ final class Home {
             try { return new org.json.JSONObject().put("url", ip.isEmpty() ? "" : "http://" + ip + ":" + CalendarLink.PORT).put("code", calLink.code()).toString(); }
             catch (Exception e) { return "{}"; }
         }
+
+        /** Settings › Home screen › Design on your phone: starts the designer (DesignLink); returns {url, code}. The phone's
+         *  changes come back as guestDesign(json), pairing as guestDesignPaired(), the end as guestDesignEnded(). */
+        @JavascriptInterface
+        public String designStart() {
+            if (designLink != null) designLink.stop();
+            final DesignLink[] me = new DesignLink[1];
+            designLink = me[0] = new DesignLink(app, new DesignLink.Listener() {
+                @Override public void change(String json) {
+                    if (designLink != me[0]) return;
+                    final String js = "window.guestDesign && guestDesign(" + org.json.JSONObject.quote(json).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + ")";
+                    main.post(new Runnable() { @Override public void run() { web.evaluateJavascript(js, null); } });
+                }
+                @Override public void code(String code) {
+                    if (designLink != me[0]) return;
+                    final String js = "window.guestDesignCode && guestDesignCode(" + org.json.JSONObject.quote(code) + ")";
+                    main.post(new Runnable() { @Override public void run() { web.evaluateJavascript(js, null); } });
+                }
+                @Override public void paired() {
+                    if (designLink != me[0]) return;
+                    main.post(new Runnable() { @Override public void run() { web.evaluateJavascript("window.guestDesignPaired && guestDesignPaired()", null); } });
+                }
+                @Override public void ended() {
+                    if (designLink != me[0]) return;
+                    main.post(new Runnable() { @Override public void run() { web.evaluateJavascript("window.guestDesignEnded && guestDesignEnded()", null); } });
+                }
+            });
+            me[0].start();
+            String ip = "";
+            try { ip = new org.json.JSONObject(Home.this.systemInfo()).optString("ip", ""); } catch (Exception ignored) { }
+            try { return new org.json.JSONObject().put("url", ip.isEmpty() ? "" : "http://" + ip + ":" + DesignLink.PORT).put("code", me[0].code()).toString(); }
+            catch (Exception e) { return "{}"; }
+        }
+
+        /** The picture and values the phone shows (sent by the page after each change). */
+        @JavascriptInterface
+        public void designState(String json) { DesignLink d = designLink; if (d != null) d.setState(json); }
+
+        @JavascriptInterface
+        public void designStop() { if (designLink != null) { designLink.stop(); designLink = null; } }
 
         @JavascriptInterface
         public void calPhoneStop() { if (calLink != null) { calLink.stop(); calLink = null; } }

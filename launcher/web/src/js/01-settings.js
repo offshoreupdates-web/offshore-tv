@@ -17,6 +17,7 @@
     { key: "ssCrypto", label: "Crypto", link: "ssCrypto" },
     { key: "ssLayout", label: "Layout", link: "ssPick" },
     { key: "ssEdit", label: "Customize layout", link: "ssLayout" },
+    { key: "ssDesign", label: "Design on your phone", link: "design" },
     { key: "sleep", label: "Sleep sounds", link: "sleep" },
     { key: "ssSize", label: "Text size", opts: [["normal", "Comfortable"], ["large", "Large"]] },
     { key: "theme", label: "Light or dark", opts: [["dark", "Dark"], ["light", "Light"], ["auto", "Automatic"]] },
@@ -39,6 +40,7 @@
       opts: [["time", "Follow time of day"], ["golden", "Sunsets"], ["day", "Tropical beaches"], ["night", "Evening & night"], ["all", "All beach photos"]] },
     { key: "beach", label: "Beach conditions", opts: [["show", "Show"], ["hide", "Hide"]] },
     { key: "homeLayout", label: "Layout", link: "homeLayout" },
+    { key: "homeDesign", label: "Design on your phone", link: "design" },
     { key: "homeClock", label: "Clock & weather panel", opts: [["show", "Top right"], ["left", "Top left"], ["hide", "Off"]] },
     { key: "homeWeek", label: "Week under the clock", opts: [["show", "Show"], ["hide", "Hide"]] },
     { key: "homeAir", label: "Air quality", opts: [["show", "Show"], ["hide", "Hide"]] },
@@ -129,7 +131,7 @@
   var PREF_DEFAULTS = { theme: "dark", bg: "time", speed: 45, clock: "12", beach: "show", ambient: 900, ssStyle: "mirror", ssSize: "normal", homeClockSize: 1, homeInfoSize: 1, edges: "normal", homeWeek: "show", homeClock: "show", homeInfo: "left", homeHero: "show", homeBar: "auto", homeHint: "show", ssNews: "both", ssNewsSrc: "npr", stocks: ["SPY:etf", "DIA:etf", "COMP:index"], crypto: ["BTC", "ETH"], ssCal: "wx", ssMusic: "show", ssScores: "show",sports: "off", leagues: ["nfl", "nba"], teams: [], sounds: "soft", notifySound: "chime",
                         lang: "en", tz: "auto", share: "off", artLookup: "on", updMode: "notify", updFreq: "weekly", updHour: 3,
                         alertsOn: "on", alertSound: "tone", bgMatch: "on", gameNotices: "on", lottoGames: [], lottoNotices: "on", liveCycle: 15, trackStyle: "rows", homeSun: "show", homeUv: "show", notifPos: "tc", tileAuto: "on", tileOrder: "used", custPin: "", updNotices: "quiet",
-                        font: "system", accent: "blue", tint: "clear", focusStyle: "white", glass: "frosted", tileShape: "round", tileDim: "dim", focusFx: "lift", motion: "full", lite: "auto", wxFx: "on", kw: "media", kwWhere: "app", foxRead: "off", npFull: "button", homeClockStyle: "panel", vidQuality: "1080", vidSound: "on", vidKeep: "stream", vidClip: "", bgPhoto: "" };
+                        font: "system", accent: "blue", tint: "clear", focusStyle: "white", glass: "frosted", tileShape: "round", tileDim: "dim", focusFx: "lift", motion: "full", lite: "auto", wxFx: "on", kw: "media", kwWhere: "app", foxRead: "off", npFull: "button", homeClockStyle: "panel", homeMod: {}, vidQuality: "1080", vidSound: "on", vidKeep: "stream", vidClip: "", bgPhoto: "" };
   var PREFS = JSON.parse(JSON.stringify(PREF_DEFAULTS)), savedPrefs = load("prefs");
   if (savedPrefs && typeof savedPrefs === "object" && !Array.isArray(savedPrefs)) Object.keys(savedPrefs).forEach(function (k) {
     // A saved value of the wrong kind (a damaged backup, an old sync) falls back to the default instead of stopping start-up.

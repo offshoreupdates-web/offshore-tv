@@ -545,6 +545,7 @@
   function fitHome() {
     if (ambient || document.body.classList.contains("laying")) return;   // the screensaver moves things; fit the home screen only
     if (!homeVisible) { fitLater = true; return; }                       // nobody sees it: fit once it's back
+    homeModClear();                                                      // fitted where things sit; your moves go on top
     var clock = document.querySelector("#ui .clock"), tiles = document.getElementById("tiles"), hero = document.querySelector(".hero");
     var rows = [].filter.call(document.querySelectorAll(".toprow"), function (e) { return e.offsetHeight > 0; });
     var GAP = 30, wantC = +PREFS.homeClockSize || 1, wantI = +PREFS.homeInfoSize || 1, z = wantC, iz = wantI;
@@ -600,6 +601,7 @@
     if (custOpen && FIT.shrunk.length && said !== FIT.said)
       toast(FIT.shrunk.indexOf("clock") >= 0 ? "Clock panel: as large as fits above the apps" : "Beach & scores: as large as fits");
     FIT.said = said;
+    homeModApply();
   }
   window.addEventListener("resize", fitSoon);
   // The clock panel grows when the forecast, air quality or calendar lines arrive: fit again then (and the alert under it moves too).
