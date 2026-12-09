@@ -45,3 +45,40 @@
   .zipkey.focus { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(236,240,245,.92)); color: #111; transform: scale(1.06); }
   .light .zipkey.focus { background: #1c1c1e; color: #fff; }
   .hint i { font-style: normal; }
+  /* Lottery: its own line under the scores (or alone in their place), balls in the games' own colours. */
+  #scores { flex-wrap: wrap; row-gap: 24px; }
+  .lrow { flex-basis: 100%; display: flex; gap: 52px; }
+  .info-right .lrow { justify-content: flex-end; }
+  .lt .val { gap: 8px; }
+  .lt .ball { width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none;
+    font-size: 22px; font-weight: 600; letter-spacing: 0; background: rgba(255,255,255,.92); color: #111; text-shadow: none;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.3); }
+  .lt .ball.pb { background: #e23b2e; color: #fff; }
+  .lt .ball.mm { background: #f6c431; color: #111; }
+  .lt .val small { margin-left: 10px; font-size: 22px; }
+  #scores.below .lt .ball { width: 38px; height: 38px; font-size: 19px; }
+  .sc .lbl .turn { margin-left: 4px; padding: 1px 8px; border-radius: 9px; font-size: 14px; letter-spacing: 1px; background: rgba(255,255,255,.16); color: rgba(255,255,255,.8); }
+  .lt .ball.st { background: #2f80ed; color: #fff; }
+  /* A place that takes turns fades up into its new game. */
+  .sc.turnin { animation: turnin .7s var(--ease) both; }
+  @keyframes turnin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .lite .sc.turnin { animation: none; }
+  /* Two zones in the scores row: yours on the left, other games on the right against the clock panel. */
+  .zone { display: flex; gap: 52px; }
+  .zone.live { margin-left: auto; padding-left: 52px; }
+  .info-right .zone.live { order: -1; margin-left: 0; padding-left: 0; padding-right: 52px; }   /* clock on the left: live next to it */
+  .info-right .zone.mine { margin-left: auto; }
+  /* Quiet by default (Apple-like): smaller type and balls, more air between items, so the photo stays the picture. */
+  #scores { row-gap: 18px; }
+  #scores .zone, #scores .lrow { gap: 44px; }
+  #scores.toprow .lbl { font-size: 15px; letter-spacing: 2.2px; gap: 7px; }
+  #scores.toprow .val { font-size: 28px; margin-top: 4px; gap: 8px; }
+  #scores.toprow .val img { width: 26px; height: 26px; }
+  #scores.toprow .val small { font-size: 19px; margin-left: 10px; }
+  #scores.toprow .val .fav { font-size: 17px; }
+  #scores.toprow .nx { font-size: 18px; margin-top: 3px; }
+  #scores.toprow .lt .val { gap: 6px; }
+  #scores.toprow .lt .ball { width: 32px; height: 32px; font-size: 16px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.12), 0 1px 5px rgba(0,0,0,.25); }
+  #scores.toprow .lt .val small { font-size: 16px; margin-left: 6px; }
+  #scores.toprow .sc .lbl .turn { font-size: 12px; padding: 0 7px; }
+  #scores.toprow .sc .lbl .live { width: 8px; height: 8px; }

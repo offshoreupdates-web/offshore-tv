@@ -500,6 +500,8 @@ final class Home {
             if (accept != null) c.setRequestProperty("Accept", accept);
             // The FCC's station search answers 403 to anyone asking for compressed data, which Android does by default.
             if (url.startsWith("https://transition.fcc.gov/")) c.setRequestProperty("Accept-Encoding", "identity");
+            // powerball.com often answers in brotli, which Android can't unpack; asking for none sometimes gets plain text.
+            if (url.startsWith("https://www.powerball.com/")) c.setRequestProperty("Accept-Encoding", "identity");
             if (c.getResponseCode() != 200) return null;
             // A redirect may only land on the same site (www. ↔ bare, feeds. ↔ www.) or another allowed calendar link,
             // so an open redirect on an allowed host can't take a request anywhere else.
@@ -1806,7 +1808,9 @@ final class Home {
                     "therecord.media", "www.securityweek.com",                                  // cybersecurity
                     "feeds.arstechnica.com", "www.theverge.com", "www.wired.com",               // technology
                     "www.nasa.gov",                                                              // space and science
-                    "transition.fcc.gov");                  // Live TV's Local group: the FCC's list of TV stations near this TV
+                    "transition.fcc.gov",                   // Live TV's Local group: the FCC's list of TV stations near this TV
+                    "www.powerball.com", "www.megamillions.com",    // lottery numbers and jackpots, from the games' own sites
+                    "feeds.feedblitz.com");                 // state lottery feeds (the PA Lottery publishes its numbers there)
             // NASA's video file lists only (a live background's MP4 copies): images-assets.nasa.gov/video/<id>/collection.json
             String path = Uri.parse(url).getPath() == null ? "" : Uri.parse(url).getPath();
             boolean nasaList = "images-assets.nasa.gov".equals(host) && path.matches("/video/[^/]+/collection\\.json") && Uri.parse(url).getQuery() == null;
@@ -1815,7 +1819,8 @@ final class Home {
                 @Override
                 public void run() {
                     String s = httpGet(url, "application/json, application/rss+xml, text/xml, */*", 3 << 20);
-                    answer(id, url.endsWith("/known_exploited_vulnerabilities.json") ? slimKev(s) : slimFeed(s));
+                    // Lottery feeds keep their descriptions: the winning numbers are in them.
+                    answer(id, url.endsWith("/known_exploited_vulnerabilities.json") ? slimKev(s) : "feeds.feedblitz.com".equals(host) ? s : slimFeed(s));
                 }
             });
         }
@@ -2769,6 +2774,80 @@ final class Home {
                     sb.append(line).append('\n');
             }
             return sb.toString();
+        }
+
+        /** Settings > Events > Add from your phone: the same form for an event's website; returns {url, code}. */
+        @JavascriptInterface
+        public String eventPhoneStart() {
+            if (calLink != null) calLink.stop();
+            final CalendarLink[] me = new CalendarLink[1];
+            calLink = me[0] = new CalendarLink(new CalendarLink.Listener() {
+                @Override public void added(String name, String url) {
+                    final String js = "window.guestEventAdd && guestEventAdd(" + org.json.JSONObject.quote(name) + "," + org.json.JSONObject.quote(url) + ")";
+                    main.post(new Runnable() { @Override public void run() { web.evaluateJavascript(js, null); } });
+                }
+                @Override public void ended() {
+                    if (calLink != me[0]) return;
+                    main.post(new Runnable() { @Override public void run() { web.evaluateJavascript("window.guestCalEnded && guestCalEnded()", null); } });
+                }
+            }, 2);
+            String ip = "";
+            try { ip = new org.json.JSONObject(Home.this.systemInfo()).optString("ip", ""); } catch (Exception ignored) { }
+            try { return new org.json.JSONObject().put("url", ip.isEmpty() ? "" : "http://" + ip + ":" + CalendarLink.PORT).put("code", calLink.code()).toString(); }
+            catch (Exception e) { return "{}"; }
+        }
+
+        /** An event's website (Settings > Events, a link the owner added): only what the countdown needs crosses over,
+         *  {text} (the page's words, for its dates) and {raffle} (a Fanthem 50/50 it links to); a 50/50 page itself gives
+         *  {name, total, seed, guarantee, end}. https only. Answers guestFetched. */
+        @JavascriptInterface
+        public void fetchEvent(final String id, final String url) {
+            if (url == null || url.length() > 2048 || !"https".equals(Uri.parse(url).getScheme()) || Uri.parse(url).getHost() == null) { answer(id, null); return; }
+            NET.execute(new Runnable() {
+                @Override
+                public void run() {
+                    if (!publicHost(Uri.parse(url).getHost())) { answer(id, null); return; }   // never this TV or the home network
+                    String h = httpGet(url, "text/html, */*", 3 << 20);
+                    if (h == null) { answer(id, null); return; }
+                    try {
+                        org.json.JSONObject o = new org.json.JSONObject();
+                        String host = Uri.parse(url).getHost() == null ? "" : Uri.parse(url).getHost().toLowerCase(java.util.Locale.US);
+                        if (host.endsWith(".5050raffle.org")) {
+                            String j = h.replace("\\\"", "\"");
+                            o.put("name", find(j, "\"@type\":\"Event\"[^}]*?\"name\":\"([^\"]{1,120})\""));
+                            o.put("total", find(j, "\"totalDonationAmount\":(\\d+)"));
+                            o.put("seed", find(j, "\"seedAmount\":(\\d+)"));
+                            o.put("guarantee", find(j, "\"guaranteeAmount\":(\\d+)"));
+                            o.put("end", find(j, "\"@type\":\"Event\".*?\"endDate\":\"([0-9T:.Z-]{10,30})\""));
+                        } else {
+                            String t = h.replaceAll("(?is)<(script|style|noscript)[^>]*>.*?</\\1>", " ").replaceAll("<[^>]+>", " ")
+                                .replace("&amp;", "&").replace("&nbsp;", " ").replace("&#8211;", "–").replaceAll("\\s+", " ");
+                            o.put("text", t.length() > 60000 ? t.substring(0, 60000) : t);
+                            o.put("raffle", find(h, "href=\"(https://[a-z0-9-]+\\.5050raffle\\.org/[^\"\\s<]{1,400})\""));
+                        }
+                        answer(id, o.toString());
+                    } catch (Exception e) { answer(id, null); }
+                }
+            });
+        }
+        /** A website on the internet: a real domain whose every address is public (not this TV, the router or the LAN). */
+        private boolean publicHost(String host) {
+            try {
+                if (host.indexOf('.') < 0 || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home.arpa")) return false;
+                java.net.InetAddress[] all = java.net.InetAddress.getAllByName(host);
+                if (all.length == 0) return false;
+                for (java.net.InetAddress a : all) {
+                    if (a.isLoopbackAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress() || a.isMulticastAddress()) return false;
+                    byte[] b = a.getAddress();
+                    if (b.length == 4 && ((b[0] & 0xff) == 100 && (b[1] & 0xc0) == 64)) return false;                    // carrier-grade NAT
+                    if (b.length == 16 && (b[0] & 0xfe) == 0xfc) return false;                                              // IPv6 private
+                }
+                return true;
+            } catch (Exception e) { return false; }
+        }
+        private String find(String s, String re) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(re, java.util.regex.Pattern.DOTALL).matcher(s);
+            return m.find() ? m.group(1) : "";
         }
 
         /** Customize > Calendar > Add from your phone: starts the one-page form (CalendarLink); returns {url, code}. */

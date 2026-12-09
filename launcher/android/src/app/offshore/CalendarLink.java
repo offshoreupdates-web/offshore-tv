@@ -36,16 +36,19 @@ final class CalendarLink {
     private volatile ServerSocket server;
     private volatile boolean running = true;
     private int misses = 0;
-    private final boolean playlist;
+    private final boolean playlist, event;      // the form's kind: a calendar, a Live TV playlist, or an event to count down to
     volatile String guide = "";                      // playlist mode: the optional guide (XMLTV) link
 
     CalendarLink(Listener l) { this(l, false); }
 
-    CalendarLink(Listener l, boolean playlist) {
-        this.playlist = playlist;
+    CalendarLink(Listener l, boolean playlist) { this(l, playlist ? 1 : 0); }
+
+    CalendarLink(Listener l, int kind) {
+        this.playlist = kind == 1;
+        this.event = kind == 2;
         listener = l;
         code = String.format(java.util.Locale.US, "%04d", new SecureRandom().nextInt(10000));
-        new Thread(new Runnable() { @Override public void run() { serve(); } }, playlist ? "playlist-link" : "calendar-link").start();
+        new Thread(new Runnable() { @Override public void run() { serve(); } }, playlist ? "playlist-link" : event ? "event-link" : "calendar-link").start();
     }
 
     String code() { return code; }
@@ -110,6 +113,9 @@ final class CalendarLink {
             if (!gl.isEmpty() && (!(gll.startsWith("http://") || gll.startsWith("https://")) || gl.length() > 2048 || gl.contains(" "))) { page(s, "The guide link should start with http:// or https://, or leave it empty."); return; }
             guide = gl;
             if (name.isEmpty()) name = "My channels";
+        } else if (event) {
+            if (!url.toLowerCase(java.util.Locale.US).startsWith("https://") || url.length() > 2048 || url.contains(" ")) { page(s, "That doesn't look like a website link. It should start with https://."); return; }
+            if (name.isEmpty()) name = "Event";
         } else {
             if (url.startsWith("webcal://")) url = "https://" + url.substring(9);
             if (!Calendars.allowed(url)) { page(s, "That doesn't look like a calendar link from a calendar service. Copy the iCal (ICS) link and try again."); return; }
@@ -122,6 +128,7 @@ final class CalendarLink {
 
     private void page(Socket s, String message) throws Exception {
         if (playlist) { playlistPage(s, message); return; }
+        if (event) { eventPage(s, message); return; }
         boolean done = "OK".equals(message);
         String esc = message == null ? "" : message.replace("&", "&amp;").replace("<", "&lt;");
         String html = "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
@@ -147,6 +154,34 @@ final class CalendarLink {
               + "<li>School, team and event calendars often have a <i>Subscribe</i> or <i>iCal</i> link too.</li></ul>"
               + "<p>The link is kept only on the TV. Anyone with a secret link can read that calendar, so don't share it elsewhere.</p></details>"
               + "</body></html>");
+        byte[] b = html.getBytes("UTF-8");
+        OutputStream out = s.getOutputStream();
+        out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + b.length
+                + "\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n").getBytes("ISO-8859-1"));
+        out.write(b);
+        out.flush();
+    }
+
+    // Settings > Events: the same form, for an event's website. The TV reads the date from the page each day, so next
+    // year's date shows up by itself, and a 50/50 raffle the page links to (Fanthem's 5050raffle.org) is followed.
+    private void eventPage(Socket s, String message) throws Exception {
+        boolean done = "OK".equals(message);
+        String esc = message == null ? "" : message.replace("&", "&amp;").replace("<", "&lt;");
+        String html = "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+            + "<title>Add an event</title><style>body{font:17px system-ui,-apple-system,sans-serif;margin:0;padding:24px;background:#0f1720;color:#f2f4f7}"
+            + "h1{font-size:24px;margin:0 0 6px}p{color:#aab4c0;line-height:1.45}label{display:block;margin:18px 0 6px;font-weight:600}"
+            + "input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #33404d;background:#18222d;color:#fff;font-size:17px}"
+            + "button{margin-top:22px;width:100%;padding:15px;border:0;border-radius:14px;background:#0a84ff;color:#fff;font-size:18px;font-weight:600}"
+            + ".msg{background:#3a1f1f;color:#ffb4ab;padding:12px;border-radius:12px;margin-top:14px}.ok{background:#173a26;color:#9be7b5}</style></head><body>"
+            + "<h1>Track an event on your TV</h1>"
+            + (done ? "<div class='msg ok'>Added. The countdown shows on the TV in a moment. You can close this page.</div></body></html>"
+              : (esc.isEmpty() ? "" : "<div class=msg>" + esc + "</div>")
+              + "<p>Paste the event's website. The TV counts down to the date on that page and finds next year's date by itself. "
+              + "If the page links to a 50/50 raffle, its jackpot shows too.</p>"
+              + "<form method=post><label>Name</label><input name=name maxlength=40 placeholder='County Fair, Festival, Race weekend'>"
+              + "<label>Event website</label><input name=url required placeholder='https://…' autocapitalize=off autocorrect=off>"
+              + "<label>Code from the TV</label><input name=code required inputmode=numeric maxlength=4 pattern='[0-9]{4}'>"
+              + "<button>Add to TV</button></form><p>The link is kept only on the TV.</p></body></html>");
         byte[] b = html.getBytes("UTF-8");
         OutputStream out = s.getOutputStream();
         out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + b.length

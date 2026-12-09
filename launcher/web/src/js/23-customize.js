@@ -3,11 +3,11 @@
   var GROUPS = [
     { id: "look", label: "Appearance", keys: ["theme", "font", "accent", "glass", "tint", "focusStyle", "focusFx", "tileShape", "tileDim", "motion", "lite", "wxFx", "npFull", "bg", "speed"] },
     { id: "saver", label: "Screensaver", keys: ["ambient", "ssStyle", "ssLayout", "ssSize", "ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"] },
-    { id: "info", label: "Home screen", keys: ["homeLayout", "g:kw", "cards", "homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "beach", "homeInfo", "homeInfoSize", "homeHero", "homeBar", "homeHint", "edges", "tileAuto", "tileOrder", "hiddenTiles"] },
+    { id: "info", label: "Home screen", keys: ["homeLayout", "g:kw", "cards", "homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "homeSun", "homeUv", "trackStyle", "beach", "homeInfo", "homeInfoSize", "homeHero", "homeBar", "homeHint", "edges", "tileAuto", "tileOrder", "hiddenTiles"] },
     // Keep watching and the apps that feed it, together in one folder inside Home screen. In use order, not A to Z.
     { id: "kw", label: "Keep watching", parent: "info", keys: ["kw", "kwWhere", "plex", "foxRead"], fixed: true },
-    { id: "sport", label: "Sports", keys: ["sports", "leagues", "teams"] },
-    { id: "notif", label: "Notifications", keys: ["alertsOn", "alertSound", "gameNotices", "notifPos", "updNotices", "pauseN", "webhook"] },
+    { id: "sport", label: "Sports, lottery & events", keys: ["sports", "leagues", "teams", "liveCycle", "lottoGames", "events"] },
+    { id: "notif", label: "Notifications", keys: ["alertsOn", "alertSound", "gameNotices", "lottoNotices", "notifPos", "updNotices", "pauseN", "webhook"] },
     { id: "media", label: "Music & sound", keys: ["sleep", "music", "artLookup", "sounds", "notifySound", "soundFind", "soundMine", "soundOut"] },
     { id: "share", label: "Devices & sharing", keys: ["bluetooth", "share", "mirror"] },
     { id: "net", label: "Network & storage", keys: ["filesOpen", "netSettings", "speedTest", "nasFolder", "storage"] },
@@ -57,7 +57,7 @@
     if (g.id === "saver") return !+PREFS.ambient ? "Off" : "After " + Math.round(PREFS.ambient / 60) + " min" + (PREFS.ssCal !== "off" ? " · week" : "");
     if (g.id === "info") return (PREFS.homeClock === "hide" ? "No clock panel" : PREFS.homeClock === "left" ? "Clock on the left" : "Clock on the right") + (PREFS.beach === "hide" ? "" : " · beach");
     if (g.id === "kw") return PREFS.kw === "off" ? "Off" : [PREFS.kwWhere === "row" ? "One row" : "Over each app"].concat(plexOn() ? ["Plex linked"] : [], PREFS.foxRead === "on" ? ["Fox One names"] : []).join(" · ");
-    if (g.id === "sport") return PREFS.sports === "off" ? "Off" : myTeams().length ? myTeams().length + " favorite team" + (myTeams().length > 1 ? "s" : "") : "Scores on";
+    if (g.id === "sport") return (PREFS.sports === "off" ? "Scores off" : myTeams().length ? myTeams().length + " favorite team" + (myTeams().length > 1 ? "s" : "") : "Scores on") + (lottoGames().length ? " · lottery" : "") + (eventList().length ? " · events" : "");
     if (g.id === "tv") return room();
     if (g.id === "fire") return "Amazon's own settings and home";
     if (g.id === "livetv") return liveTvSummary();
@@ -886,8 +886,18 @@
       return wn;
     }
     if (custMode === "calphone") return calPhoneRows();
+    if (custMode === "events") return eventRowsSettings();
+    if (custMode === "evphone") return eventPhoneRows();
     if (custMode === "calnew") return calNewRows();
     if (custMode === "sleepres") return sleepResRows();
+    // Lottery games: Powerball, Mega Millions, then this TV's state's own games (by its location), each on or off.
+    if (custMode === "lottoGames") {
+      var st = lottoState(), lrows = lottoAll().map(function (g) {
+        return { label: g.name, value: ((PREFS.lottoGames || []).indexOf(lottoKey(g)) >= 0 ? "On" : "Off") + "  ·  " + (g.state ? STATE_LOTTO[g.state].name : g.id === "pb" ? "powerball.com" : "megamillions.com"), lotto: lottoKey(g) };
+      });
+      if (!STATE_LOTTO[st]) lrows.push({ label: st ? T("State games: not available for") + " " + st + " " + T("yet") : T("State games: set this TV's location (by ZIP code) first"), none: true, act: true });
+      return lrows;
+    }
     if (custMode === "leagues") return LEAGUES.map(function (l) { return { label: l.name, value: (PREFS.leagues.indexOf(l.id) >= 0 ? "On" : "Off") + "  ·  " + SRC_NAME[l.src] }; });
     if (custMode === "teams") {
       var rows = [];
@@ -1049,7 +1059,7 @@
   }
   function closeCustom() {
     custOpen = false;
-    if (CALPHONE && app && app.calPhoneStop) { app.calPhoneStop(); CALPHONE = null; }   // the phone link never outlives its screen
+    if ((CALPHONE || EVPHONE) && app && app.calPhoneStop) { app.calPhoneStop(); CALPHONE = EVPHONE = null; }   // the phone link never outlives its screen
     if (app && app.devicesIdle) app.devicesIdle();          // stop listening for Bluetooth and Wi-Fi scans
     homePickShow();
     layoutPreview();
@@ -1064,6 +1074,7 @@
   function savePrefs() { if (custSnapshot && custSnapshot.tileAuto !== PREFS.tileAuto) reloadOnClose = true; save("prefs", PREFS); custSnapshot = JSON.parse(JSON.stringify(PREFS)); custDirty = false; toast(T("Settings saved")); }
   function backTo(key) {                               // back from a sub-list to the folder that holds its setting
     if (key === "sleepres") { custMode = "sleep"; custRow = 0; return; }
+    if (key === "evphone") { if (app && app.calPhoneStop) app.calPhoneStop(); EVPHONE = null; custMode = "events"; custRow = 0; return; }
     if (key === "calphone" || key === "calnew") { if (key === "calphone" && app && app.calPhoneStop) app.calPhoneStop(); CALPHONE = null; custMode = "cal"; custRow = 0; return; }
     if (key === "cardedit") { CARD = null; if (dockEntry) { closeCustom(); return; } custMode = "cards"; custRow = 0; return; }
     if (key === "cal") { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf("g:cal")); return; }
@@ -1470,6 +1481,17 @@
     } else if (custMode === "bgdelete") {
       var rd = rows[custRow];
       if (action === "ok" && rd.del) { var dn = catOf(rd.del).name; deleteCat(rd.del); toast("Deleted " + dn + " photos"); }
+    } else if (custMode === "events") {
+      eventNav(action, rows);
+    } else if (custMode === "lottoGames") {
+      var lk = (custRows()[custRow] || {}).lotto;
+      if (lk) {
+        PREFS.lottoGames = (PREFS.lottoGames || []).slice();
+        var li = PREFS.lottoGames.indexOf(lk);
+        if (li >= 0) PREFS.lottoGames.splice(li, 1); else PREFS.lottoGames.push(lk);
+        delete PREFS.lotto;
+        applyPrefs("lottoGames");
+      }
     } else if (custMode === "leagues") {
       var lg = LEAGUES[custRow].id, at = PREFS.leagues.indexOf(lg);
       if (at >= 0) PREFS.leagues.splice(at, 1); else PREFS.leagues.push(lg);
@@ -1557,6 +1579,9 @@
     if (key === null || key === "ssOutdoor" || key === "lang") renderOutdoor();
     if (ambient && /^(ss|stocks|crypto|newsSrc)/.test(key || "")) feedsStart();
     if (key === null || key === "sports" || key === "leagues" || key === "teams") scores();
+    if (key === null || key === "lottoGames" || key === "loc") lottery();
+    if (key === "liveCycle" || key === "trackStyle") renderScores();
+    if (key === "homeSun" || key === "homeUv") renderBeach();
     if (key === "beach") applyTop();
     if (key === null || key === "share" || key === "room") shareSync();
     if (key === null || key === "alertsOn") alerts();

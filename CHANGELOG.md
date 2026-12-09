@@ -2,6 +2,17 @@
 
 What changed in each version, newest first. The same notes appear in the app under Settings › Updates & about › What's new.
 
+## 0.20 · December 2026
+
+- Trackers, redesigned: your teams, the lottery and events in tidy columns on the home screen, with league logos and the next game, record and standing at a glance
+- Live now works like RedZone: one game at a time, jumping to a score, a team in the red zone, overtime or a close finish, for every league
+- Lottery: Powerball, Mega Millions and your state's games (Pennsylvania's from the PA Lottery), with the numbers, the next jackpot and when it's drawn. Settings › Sports, lottery & events
+- Events: count down to an event from its website, added from your phone. Next year's date shows up by itself, and a 50/50 raffle the page links to shows its jackpot
+- Trackers style: thin rows on the photo (the default, it covers the least), glass widgets, one panel or pills
+- Sunrise, sunset and the UV index sit in the clock panel, next to air quality
+- Your MLB team shows its record, standing, last game and spring training through the offseason, and NFL teams no longer say "Season over" by mistake
+- Keep watching: the app's name steps down a size over the row so the trackers keep their room, and Kodi titles no longer show formatting codes
+
 ## 0.19.1 · November 2026
 
 - Fixes 0.19 stopping at start-up (a photo and nothing else on screen) when the background photo came from NASA, The Met, the Art Institute of Chicago or the Library of Congress

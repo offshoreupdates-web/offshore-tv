@@ -63,6 +63,24 @@
       }).catch(function () {});
     every("tides", tides, 6 * 3600000);
   }
+  // Sunrise, sunset and UV: a line in the clock panel (Settings > Home screen > Sunrise & sunset, UV index), under air
+  // quality. Today's sunrise and sunset, tomorrow's once the sun has set; UV only while the sun is up.
+  function renderSun() {
+    var el = document.getElementById("wSun"), now = Date.now(), parts = [];
+    if (SUN && PREFS.homeSun !== "hide") {
+      var i = SUN.set[0] > now || SUN.rise[1] == null ? 0 : 1, rise = SUN.rise[i], set = (SUN.set[i] != null ? SUN.set[i] : SUN.set[0]);
+      parts.push('<span class="sx" title="' + T("Sunrise and sunset") + '">' + SUNI.rise + hm(rise).replace(/\s?[AP]M$/, "") + " – " + hm(set).replace(/\s?[AP]M$/, "") + "</span>");   // daylight, start to end
+    }
+    if (PREFS.homeUv !== "hide" && BEACH.day && BEACH.uv != null)
+      parts.push('<span class="sx">' + CX.uv + T(BEACH.uvPeak ? "UV peak" : "UV") + " " + Math.round(BEACH.uv) + "</span>");
+    var html = parts.join("");
+    if (el.innerHTML !== html) { el.innerHTML = html; el.classList.toggle("on", parts.length > 0); }
+    document.getElementById("wFacts").classList.toggle("on", parts.length > 0 || document.getElementById("wAir").classList.contains("on"));
+  }
+  var SUNI = {
+    rise: '<svg viewBox="0 0 24 24"><path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 2v6M9 5l3-3 3 3"/></svg>',
+    set: '<svg viewBox="0 0 24 24"><path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 2v6M9 5l3 3 3-3"/></svg>'
+  };
   function uvWord(u) { return u < 3 ? "Low" : u < 6 ? "Moderate" : u < 8 ? "High" : u < 11 ? "Very high" : "Extreme"; }
   function renderBeach() {
     var now = Date.now(), items = [];
@@ -70,11 +88,7 @@
     if (BEACH.waves != null) items.push(["waves", "Waves", (Math.max(.5, Math.round(BEACH.waves * 2) / 2)) + "<small>ft</small>"]);
     var next = (BEACH.tides || []).filter(function (t) { return t.t > now; })[0];
     if (next) items.push([next.high ? "high" : "low", next.high ? "High tide" : "Low tide", hm(next.t).replace(/\s?([AP]M)$/, "<small>$1</small>")]);
-    if (SUN) {
-      var sunset = SUN.set[0] > now, t = sunset ? SUN.set[0] : (SUN.rise[0] > now ? SUN.rise[0] : SUN.rise[1]);
-      items.push(["sunset", sunset && now > SUN.rise[0] ? "Sunset" : "Sunrise", hm(t).replace(/\s?([AP]M)$/, "<small>$1</small>")]);
-    }
-    if (BEACH.day && BEACH.uv != null) items.push(["uv", BEACH.uvPeak ? "UV peak" : "UV", Math.round(BEACH.uv) + "<small>" + T(uvWord(BEACH.uv)) + "</small>"]);
+    renderSun();
     var el = document.getElementById("beach");
     el.innerHTML = items.map(function (i) {
       return '<div class="cx"><div class="lbl">' + CX[i[0]] + T(i[1]) + '</div><div class="val">' + i[2] + "</div></div>";

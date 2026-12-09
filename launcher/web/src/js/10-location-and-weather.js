@@ -21,14 +21,23 @@
 
   // Text from a URL; NOAA buoys and EPA go through the app (those servers don't let pages read them directly).
   var pendingFetch = {}, fetchSeq = 0;
+  // Through the app: an answer that hasn't come in 90 s counts as failed, so a lost one can't hold up a refresh for good.
+  function viaApp(url) {
+    return new Promise(function (res, rej) {
+      var id = "f" + (++fetchSeq);
+      pendingFetch[id] = [res, rej];
+      setTimeout(function () { if (pendingFetch[id]) { delete pendingFetch[id]; rej(new Error("timeout")); } }, 90000);
+      app.fetchUrl(id, url);
+    });
+  }
   function getText(url) {
     if (app && app.fetchUrl && NEWS_HOSTS.indexOf((url.match(/^https:\/\/([^\/]+)\//) || [])[1]) >= 0) {   // news feeds (Settings > Screensaver)
-      return new Promise(function (res, rej) { var id = "f" + (++fetchSeq); pendingFetch[id] = [res, rej]; app.fetchUrl(id, url); });
+      return viaApp(url);
     }
-    if (app && app.fetchUrl && /^https:\/\/(api\.exchange\.coinbase\.com\/products\/|api\.nasdaq\.com\/api\/quote\/|www\.ndbc\.noaa\.gov|data\.epa\.gov|api-web\.nhle\.com|itunes\.apple\.com\/search|mirrors\.kodi\.tv\/releases\/|transition\.fcc\.gov\/fcc-bin\/(tvq|fmq|amq)\?|images-assets\.nasa\.gov\/video\/[^\/?#]+\/collection\.json$|site\.api\.espn\.com\/apis\/site\/v2\/sports\/[^?]+\/teams\/)/.test(url)) {
-      return new Promise(function (res, rej) { var id = "f" + (++fetchSeq); pendingFetch[id] = [res, rej]; app.fetchUrl(id, url); });
+    if (app && app.fetchUrl && /^https:\/\/(www\.powerball\.com\/$|feeds\.feedblitz\.com\/PennsylvaniaLottery-|www\.megamillions\.com\/cmspages\/utilservice\.asmx\/GetLatestDrawData$|api\.exchange\.coinbase\.com\/products\/|api\.nasdaq\.com\/api\/quote\/|www\.ndbc\.noaa\.gov|data\.epa\.gov|api-web\.nhle\.com|itunes\.apple\.com\/search|mirrors\.kodi\.tv\/releases\/|transition\.fcc\.gov\/fcc-bin\/(tvq|fmq|amq)\?|images-assets\.nasa\.gov\/video\/[^\/?#]+\/collection\.json$|site\.api\.espn\.com\/apis\/site\/v2\/sports\/[^?]+\/teams\/)/.test(url)) {
+      return viaApp(url);
     }
-    if (!app && location.hostname === "localhost" && NEWS_HOSTS.concat(["files.airnowtech.org", "api.exchange.coinbase.com", "api.nasdaq.com", "api-web.nhle.com", "site.api.espn.com", "www.ndbc.noaa.gov", "data.epa.gov", "transition.fcc.gov", "images-assets.nasa.gov"])
+    if (!app && location.hostname === "localhost" && NEWS_HOSTS.concat(["www.powerball.com", "feeds.feedblitz.com", "www.megamillions.com", "files.airnowtech.org", "api.exchange.coinbase.com", "api.nasdaq.com", "api-web.nhle.com", "site.api.espn.com", "www.ndbc.noaa.gov", "data.epa.gov", "transition.fcc.gov", "images-assets.nasa.gov"])
           .indexOf((url.match(/^https:\/\/([^\/]+)\//) || [])[1]) >= 0)
       url = "/proxy?u=" + encodeURIComponent(url);       // computer preview: tools\serve_preview.ps1 fetches it
     return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); });
@@ -276,10 +285,11 @@
   function renderAir() {
     var el = document.getElementById("wAir"), m = document.getElementById("mAir"), a = AIR;
     el.classList.toggle("on", !!a);
+    document.getElementById("wFacts").classList.toggle("on", !!a || document.getElementById("wSun").classList.contains("on"));
     if (!a) { el.textContent = ""; m.textContent = ""; return; }
     var pol = { "PM2.5": "fine particles", "PM10": "particles", "OZONE": "ozone", "O3": "ozone" }[a.param] || a.param.toLowerCase();
     var dot = function () { var i = document.createElement("i"); i.style.background = own(AIR_COLOR, a.cat) || "#8e8e93"; return i; };
-    el.textContent = ""; el.appendChild(dot()); el.appendChild(document.createTextNode(T("Air") + " " + a.aqi + " · " + T(a.cat)));
+    el.textContent = ""; el.appendChild(dot()); el.appendChild(document.createTextNode(T("Air") + " " + a.aqi + " " + T(a.cat)));
     m.textContent = ""; m.appendChild(dot()); m.appendChild(document.createTextNode(T("Air quality") + " " + a.aqi + " · " + T(a.cat) + " · " + pol));
   }
   var OUTDOOR = null;

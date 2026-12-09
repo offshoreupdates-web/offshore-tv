@@ -55,7 +55,8 @@ The Amazon home screen stays installed underneath. Turn Offshore off and the TV 
 - Screensaver: clock, forecast, your teams, markets, news headlines and your calendar. Choose what goes where.
 - Calendars from Google, iCloud, Outlook and others: open the address the TV shows on your phone, enter the code,
   paste the calendar link.
-- Sports scores for the teams you follow (MLB, NHL and ESPN's public scoreboards).
+- Trackers on the home screen: your teams (MLB, NHL and ESPN's public scoreboards), a RedZone-style Live now, the
+  lottery (Powerball, Mega Millions and state games) and countdowns to events, in the style you choose.
 
 **Tools on the bottom bar**
 - Now playing for any music app, with album art and the audio output (HDMI, soundbar, Bluetooth).

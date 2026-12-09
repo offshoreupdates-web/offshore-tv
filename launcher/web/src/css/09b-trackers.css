@@ -1,0 +1,111 @@
+  /* Trackers (14c): rows, widgets, panel or pills. Same pieces in each; only the arrangement and backing change. */
+  #scores.on { display: block; }
+  .trk { display: flex; align-items: flex-start; gap: 44px; }
+  .trk .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .trk .col.b { margin-left: auto; }
+  .info-right .trk .col.b { order: -1; margin-left: 0; }
+  .info-right .trk .col.a { margin-left: auto; align-items: flex-end; }
+  .trk .sh { font-size: 15px; font-weight: 500; letter-spacing: 2.4px; text-transform: uppercase; color: rgba(255,255,255,.62); margin-bottom: 6px; white-space: nowrap; }
+  .trk .tr { display: flex; align-items: center; gap: 11px; min-height: 38px; font-size: 23px; font-weight: 300; white-space: nowrap; max-width: 760px; }
+  .trk .tr img { width: 26px; height: 26px; object-fit: contain; flex: none; }
+  .trk .tr .t { font-weight: 500; }
+  .trk .tr .t.k { font-size: 16px; letter-spacing: 1.6px; color: rgba(255,255,255,.75); }
+  .trk .tr .d, .trk .tr .i { color: rgba(255,255,255,.7); overflow: hidden; text-overflow: ellipsis; }
+  .trk .tr .i { color: rgba(255,255,255,.92); }
+  .trk .star { color: #ffd60a; font-size: 15px; width: 15px; flex: none; }
+  .trk .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff453a; flex: none; }
+  .trk .tr.more { min-height: 30px; font-size: 18px; color: rgba(255,255,255,.55); }
+  .trk .spot .t { font-size: 26px; }
+  .trk .spot .dash { color: rgba(255,255,255,.45); margin: 0 8px; }
+  .trk .sub { min-height: 30px; font-size: 18px; padding-left: 20px; }
+  .trk .badge { font-size: 13px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase; padding: 3px 10px; border-radius: 10px; background: rgba(255,255,255,.16); text-shadow: none; }
+  .trk .badge.hot { background: #ff453a; color: #fff; }
+  .trk .lot .n { width: 160px; font-weight: 400; flex: none; overflow: hidden; text-overflow: ellipsis; }
+  .trk .balls { display: inline-flex; align-items: center; gap: 5px; flex: none; }
+  .trk .ball { font-style: normal; width: 29px; height: 29px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500;
+    background: rgba(255,255,255,.92); color: #111; text-shadow: none; box-shadow: inset 0 -2px 0 rgba(0,0,0,.12), 0 1px 4px rgba(0,0,0,.25); }
+  .trk .ball.pb { background: #e23b2e; color: #fff; } .trk .ball.mm { background: #f6c431; } .trk .ball.st { background: #2f80ed; color: #fff; }
+  .trk .balls small { font-size: 15px; margin-left: 4px; color: rgba(255,255,255,.8); }
+  .trk .sec.fresh { animation: trkin .6s var(--ease) both; }
+  @keyframes trkin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .lite .trk .sec.fresh { animation: none; }
+
+  /* Glass widgets: one frosted card per section, in a row. */
+  .st-widgets { gap: 20px; }
+  .st-widgets .col { display: contents; }
+  .st-widgets .sec { padding: 20px 24px 16px; border-radius: 28px; width: 330px; background: rgba(28,28,30,.42); border: 1px solid rgba(255,255,255,.14);
+    -webkit-backdrop-filter: blur(30px) saturate(1.4); backdrop-filter: blur(30px) saturate(1.4); box-shadow: 0 10px 40px rgba(0,0,0,.22); }
+  .st-widgets .sec.live { margin-left: auto; }
+  .st-widgets .tr { font-size: 20px; min-height: 34px; gap: 9px; }
+  .st-widgets .rec, .st-widgets .balls { display: none; }
+  .st-widgets .lot .n { width: auto; }
+  .st-widgets .sub { padding-left: 0; }
+
+  /* One panel: a single frosted panel, sections stacked with hairlines. */
+  .st-panel { display: block; width: max-content; max-width: 680px; padding: 24px 32px 18px; border-radius: 34px; background: rgba(28,28,30,.42); border: 1px solid rgba(255,255,255,.14);
+    -webkit-backdrop-filter: blur(30px) saturate(1.4); backdrop-filter: blur(30px) saturate(1.4); box-shadow: 0 10px 40px rgba(0,0,0,.22); }
+  .st-panel .col { display: contents; }
+  .st-panel .sec + .sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.14); }
+  .st-panel .tr { font-size: 21px; min-height: 36px; }
+  .light .st-widgets .sec, .light .st-panel { background: rgba(255,255,255,.5); border-color: rgba(0,0,0,.08); }
+
+  /* Pills: one capsule per row; no headings or ball rows. */
+  .st-pills { display: flex; flex-wrap: wrap; gap: 12px; }
+  .st-pills .col, .st-pills .sec { display: contents; }
+  .st-pills .sh, .st-pills .rec, .st-pills .balls, .st-pills .sub { display: none; }
+  .st-pills .tr { height: 54px; min-height: 0; padding: 0 22px 0 14px; border-radius: 27px; font-size: 20px; gap: 10px; background: rgba(20,20,22,.5); border: 1px solid rgba(255,255,255,.12);
+    -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+  .st-pills .lot .n { width: auto; font-size: 14px; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(255,255,255,.65); font-weight: 500; }
+  .st-pills .tr.more { font-size: 18px; }
+  /* League logo leading each of your rows, in a fixed-width slot so the team logos line up. */
+  .trk .lg { width: 34px; height: 26px; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; letter-spacing: 1px; color: rgba(255,255,255,.7); }
+  .trk .lg img { width: 30px; height: 24px; object-fit: contain; filter: drop-shadow(0 1px 3px rgba(0,0,0,.4)); }
+  .st-widgets .sec { width: auto; min-width: 300px; max-width: 520px; }
+  .st-panel .col.b .sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.14); }
+  /* Events (14d): a diamond in the league slot, the 50/50 tucked under its event. */
+  .trk .lg.ico { font-size: 18px; color: #ffd60a; }
+  .trk .ev.sub { min-height: 32px; font-size: 20px; padding-left: 0; }
+  .trk .ev.sub .t { color: #9be7b5; }
+  .st-pills .ev.sub { display: flex; }
+  /* Rows style: a slightly tighter rhythm, so your teams, the lottery and events fit above an app's name and its shelf. */
+  .st-rows .col { gap: 13px; }
+  .st-rows .sh { margin-bottom: 2px; }
+  .st-rows .tr { min-height: 35px; }
+  .st-rows .ev.sub { min-height: 30px; }
+
+  /* ---- Polish (like Apple's widgets and sports Live Activities) ----------------------------------------------------
+     Columns: each section is a table, so names, records and times line up row to row. Numbers are tabular (scores and
+     times don't jitter as they change). Three tones only: the name and when in full white, details at 62%, labels at
+     55% in small tracked caps. A soft shadow behind the words keeps them readable on any photo without a box. */
+  .trk { font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0,0,0,.45), 0 2px 14px rgba(0,0,0,.35); }
+  .trk .sh { font-size: 14px; font-weight: 600; letter-spacing: 2.2px; color: rgba(255,255,255,.55); }
+  .st-rows .sec:not(.live), .st-panel .sec:not(.live) { display: table; border-collapse: separate; border-spacing: 0; }
+  .st-rows .sec:not(.live) > .sh, .st-panel .sec:not(.live) > .sh { display: table-caption; caption-side: top; text-align: left; padding-bottom: 4px; }
+  .st-rows .sec:not(.live) > .tr, .st-panel .sec:not(.live) > .tr { display: table-row; }
+  .st-rows .sec:not(.live) > .tr > *, .st-panel .sec:not(.live) > .tr > * { display: table-cell; vertical-align: middle; height: 36px; padding-right: 16px; white-space: nowrap; }
+  .st-rows .sec:not(.live) > .tr > *:last-child, .st-panel .sec:not(.live) > .tr > *:last-child { padding-right: 0; }
+  .st-rows .sec:not(.live) > .tr.more > *, .st-panel .sec:not(.live) > .tr.more > * { height: 28px; }
+  .st-rows .tr.more, .st-panel .tr.more { display: block !important; height: 28px; line-height: 28px; font-size: 17px; }
+  .trk .lg { width: 30px; padding-right: 12px !important; }
+  .trk .lo { width: 28px; padding-right: 12px !important; }
+  .trk .lo:empty { padding-right: 0 !important; width: 0; }
+  .trk .lo img { width: 28px; height: 28px; display: block; object-fit: contain; filter: drop-shadow(0 1px 3px rgba(0,0,0,.35)); }
+  .trk .tr .t { font-weight: 600; letter-spacing: -.1px; color: #fff; }
+  .trk .tr .t.k { font-size: 15px; font-weight: 600; letter-spacing: 1.6px; color: rgba(255,255,255,.62); }
+  .trk .tr .d { color: rgba(255,255,255,.62); font-weight: 400; }
+  .trk .tr .d.hi { color: #fff; font-weight: 400; }
+  .trk .tr .d.money { color: #7ee2a8; font-weight: 600; }
+  .trk .tr .i { color: rgba(255,255,255,.9); font-weight: 400; }
+  .trk .tr .t .dot { display: inline-block; margin-right: 9px; vertical-align: 3px; box-shadow: 0 0 0 4px rgba(255,69,58,.22); animation: trkPulse 2s ease-in-out infinite; }
+  @keyframes trkPulse { 50% { box-shadow: 0 0 0 7px rgba(255,69,58,0); } }
+  .lite .trk .dot, .calm .trk .dot { animation: none; }
+  .trk .lg.ico svg { width: 24px; height: 24px; fill: none; stroke: rgba(255,255,255,.85); stroke-width: 1.6; stroke-linecap: round; display: block; margin: 0 auto; filter: drop-shadow(0 1px 3px rgba(0,0,0,.4)); }
+  .trk .lg img { width: 28px; height: 22px; display: block; margin: 0 auto; }
+  .trk .ev.sub > * { height: 30px !important; font-size: 19px; }
+  .trk .lot .n { width: auto; font-weight: 600; }
+  .trk .ball { width: 30px; height: 30px; font-size: 14px; font-weight: 600; }
+  .trk .balls { gap: 6px; }
+  .st-rows .col, .st-panel .col { gap: 16px; }
+  .trk .balls .ball { margin-right: 6px; vertical-align: middle; }
+  .trk .balls small { vertical-align: middle; margin-left: 2px; }
+  .trk .lot .i { padding-left: 4px; }

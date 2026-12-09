@@ -22,8 +22,13 @@
   }
   // ── From your apps ── Home.java's trackShows hands over the latest title per video app (guestWatch), once the home
   // screen is back. One card per app, newest first; one that says nothing (some live apps) is still noted when opened.
+  // Kodi (and its add-ons) put formatting codes in titles: "[COLOR red]LIVE[/COLOR]", "[B]…[/B]", "[CR]". Words only.
+  function kwPlain(s) {
+    return String(s || "").replace(/\[CR\]/gi, " ").replace(/\[\/?(?:COLOR|B|I|UPPERCASE|LOWERCASE|CAPITALIZE|LIGHT|TABS)(?:\s[^\]]*)?\]/gi, "").replace(/\s+/g, " ").trim();
+  }
   window.guestWatch = function (r) {
     if (!r || !r.pkg || PREFS.kw === "off") return;
+    r.title = kwPlain(r.title); r.sub = kwPlain(r.sub);
     var old = kwHist().filter(function (x) { return x.k === "show" && x.id === r.pkg; })[0] || {};
     var e = { k: "show", id: r.pkg, app: r.app || old.app || "", n: r.title || "", sub: r.sub || "", pos: r.pos || 0, dur: r.dur || 0, mid: r.mid || "",
       ch: r.ch || (r.title && r.title === old.n ? old.ch || "" : ""),
@@ -158,7 +163,7 @@
         pic.addEventListener("error", function () { pic.remove(); face.classList.add("noart"); });
         pic.src = e.art; face.appendChild(pic);
         var tag = document.createElement("i"); tag.className = "sh-app"; tag.textContent = kwAppName(e); face.appendChild(tag);
-        t.textContent = e.n || kwAppName(e); s.textContent = e.sub || kwLeft(e);
+        t.textContent = kwPlain(e.n) || kwAppName(e); s.textContent = kwPlain(e.sub) || kwLeft(e);
       } else {                                             // no picture: the app's own tile, the title over it
         face.className = "sh-face tile sh-show-tile " + ai.cls;
         if (ai.art) face.innerHTML = ai.art; else { var sp0 = document.createElement("span"); sp0.textContent = ai.name; face.appendChild(sp0); }
@@ -219,7 +224,7 @@
       var an = kwAppName(e), left = kwLeft(e);
       if (!e.n) return { name: an, line: "Opened " + kwAgo(e.t) + ". OK picks up in " + an + "." };
       var cn = kwChannel(e);
-      return { name: e.n, line: [e.sub, cn ? cn[1] : "", "In " + an, left, kwAgo(e.t)].filter(Boolean).join(" · ") + ". OK opens " + an + "." };
+      return { name: kwPlain(e.n), line: [kwPlain(e.sub), cn ? cn[1] : "", "In " + an, left, kwAgo(e.t)].filter(Boolean).join(" · ") + ". OK opens " + an + "." };
     }
     if (e.k === "app") { var it = appItem(e.id); return { name: it.name, line: "Opened " + kwAgo(e.t) + ". " + it.line }; }
     var c = e.c;

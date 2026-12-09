@@ -26,4 +26,5 @@ before/
 
 # Private: the developer's own notes (home, TVs, test logs) and published release files (they live on the update site)
 HANDOFF.md
+NEXT-CHAT.md
 release/

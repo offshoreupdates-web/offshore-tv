@@ -23,6 +23,8 @@
     tick();
     initLocation(tv);
     scores();
+    lottery();
+  refreshEvents();
     if (q.get("alerts") === "demo" || q.get("alerts") === "emergency") {   // preview: ?alerts=demo, ?alerts=emergency
       ALERTS = [{ event: "Tropical Storm Warning", sev: 1, ends: Date.now() + 6 * 3600000, sent: Date.now() - 1800000, cities: ["Your area"],
                   instr: "Secure loose outdoor objects now. Stay away from windows during the storm. Have a plan if power goes out, and check on neighbors." },

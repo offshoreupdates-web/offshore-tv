@@ -95,3 +95,18 @@
   .clock-left:not(.no-clock) .hero { left: 704px; width: 1096px; }   /* lined up with the third tile */
 
 
+  /* Sunrise, sunset and UV under air quality: small icons, the times in the panel's second text colour. */
+  .sunl { gap: 22px; }
+  .sunl .sx { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .sunl svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  /* The panel, top to bottom: time, date, conditions, the forecast note, the place, then one row of small facts (air,
+     daylight, UV) in the same size, colour and spacing, and the week. */
+  .clock .place { font-size: 22px; letter-spacing: .2px; margin-top: 4px; }
+  .facts { display: none; align-items: center; justify-content: flex-end; gap: 22px; margin-top: 14px; font-size: 21px; color: var(--text-2); white-space: nowrap; }
+  .facts.on { display: flex; }
+  .clock-left .facts { justify-content: flex-start; }
+  .facts .air { margin-top: 0; font-size: inherit; gap: 8px; }
+  .facts .air i { width: 10px; height: 10px; }
+  .facts .sunl { gap: 22px; }
+  .facts .sunl svg { width: 21px; height: 21px; }
+  .no-air .facts #wAir { display: none; }

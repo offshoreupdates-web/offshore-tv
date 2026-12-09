@@ -63,6 +63,13 @@
     { key: "share", label: "Receive from phones", opts: [["off", "Off"], ["on", "On · you accept on the TV"], ["pin", "On · code on the TV + accept"]] },
     { key: "room", label: "Room", link: "room", opts: [["Living room", "Living room"], ["Bedroom", "Bedroom"], ["Guest room", "Guest room"], ["Kitchen", "Kitchen"],
       ["Office", "Office"], ["Den", "Den"], ["Kids' room", "Kids' room"], ["Patio", "Patio"], ["Other", "Other"]] },
+    { key: "lottoGames", label: "Lottery games", link: "lottoGames" },
+    { key: "events", label: "Events", link: "events" },
+    { key: "lottoNotices", label: "Lottery drawings", opts: [["on", "Tell me"], ["off", "Off"]] },
+    { key: "liveCycle", label: "Live now switches games", opts: [[15, "Every 15 seconds"], [10, "Every 10 seconds"], [30, "Every 30 seconds"], [0, "Only for big moments"]] },
+    { key: "trackStyle", label: "Trackers style", opts: [["rows", "Rows (shows the most photo)"], ["widgets", "Glass widgets"], ["panel", "One panel"], ["pills", "Pills"]] },
+    { key: "homeSun", label: "Sunrise & sunset", opts: [["show", "Show"], ["hide", "Hide"]] },
+    { key: "homeUv", label: "UV index", opts: [["show", "Show"], ["hide", "Hide"]] },
     { key: "sports", label: "Sports scores", opts: [["off", "Off"], ["mine", "On"], ["all", "On + all live games"]] },
     { key: "units", label: "Temperature", opts: [["fahrenheit", "Fahrenheit (°F)"], ["celsius", "Celsius (°C)"]] },
     { key: "tz", label: "Time zone", opts: [["auto", "Automatic (this TV)"], ["America/New_York", "Eastern"], ["America/Chicago", "Central"],
@@ -120,7 +127,7 @@
   ];
   var PREF_DEFAULTS = { theme: "dark", bg: "time", speed: 45, clock: "12", beach: "show", ambient: 900, ssStyle: "mirror", ssSize: "normal", homeClockSize: 1, homeInfoSize: 1, edges: "normal", homeWeek: "show", homeClock: "show", homeInfo: "left", homeHero: "show", homeBar: "auto", homeHint: "show", ssNews: "both", ssNewsSrc: "npr", stocks: ["SPY:etf", "DIA:etf", "COMP:index"], crypto: ["BTC", "ETH"], ssCal: "wx", ssMusic: "show", ssScores: "show",sports: "off", leagues: ["nfl", "nba"], teams: [], sounds: "soft", notifySound: "chime",
                         lang: "en", tz: "auto", share: "off", artLookup: "on", updMode: "notify", updFreq: "weekly", updHour: 3,
-                        alertsOn: "on", alertSound: "tone", bgMatch: "on", gameNotices: "on", notifPos: "tc", tileAuto: "on", tileOrder: "used", custPin: "", updNotices: "quiet",
+                        alertsOn: "on", alertSound: "tone", bgMatch: "on", gameNotices: "on", lottoGames: [], lottoNotices: "on", liveCycle: 15, trackStyle: "rows", homeSun: "show", homeUv: "show", notifPos: "tc", tileAuto: "on", tileOrder: "used", custPin: "", updNotices: "quiet",
                         font: "system", accent: "blue", tint: "clear", focusStyle: "white", glass: "frosted", tileShape: "round", tileDim: "dim", focusFx: "lift", motion: "full", lite: "auto", wxFx: "on", kw: "media", kwWhere: "app", foxRead: "off", npFull: "button", homeClockStyle: "panel", vidQuality: "1080", vidSound: "on", vidKeep: "stream", vidClip: "", bgPhoto: "" };
   var PREFS = Object.assign(JSON.parse(JSON.stringify(PREF_DEFAULTS)), load("prefs") || {});
   // Live video quality is one setting now (1080p, or 4K): the old "auto" and the separate YouTube quality fold into it.

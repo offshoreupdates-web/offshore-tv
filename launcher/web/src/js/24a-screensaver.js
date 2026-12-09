@@ -243,7 +243,7 @@
     if (custOpen && custMode === "calphone") { custMode = "cal"; custRow = 0; renderCustom(); }
     loadCalendars();
   };
-  window.guestCalEnded = function () { if (custOpen && custMode === "calphone") { CALPHONE = null; custMode = "cal"; custRow = 0; renderCustom(); toast("Phone link closed"); } };
+  window.guestCalEnded = function () { if (custOpen && custMode === "evphone") { EVPHONE = null; custMode = "events"; custRow = 0; renderCustom(); toast("Phone link closed"); return; } if (custOpen && custMode === "calphone") { CALPHONE = null; custMode = "cal"; custRow = 0; renderCustom(); toast("Phone link closed"); } };
 
   // ---- Screensaver news and markets (Settings > Screensaver, smart mirror style) ------------------------------
   // Local news: Google News' local section for this TV's location (the same place the weather uses). National news:
@@ -582,6 +582,18 @@
       });
     }
     rows.forEach(function (e) { e.style.zoom = iz !== 1 ? iz : ""; });
+    // The trackers make room before anything shrinks: shorter lists first.
+    var tight = 0, wasTight = TRK_TIGHT;
+    trkTrying = true;
+    try {
+      for (tight = 0; tight <= 1; tight++) {
+        if (TRK_TIGHT !== tight || tight !== wasTight) { TRK_TIGHT = tight; renderScores(); }
+        rows = [].filter.call(document.querySelectorAll(".toprow"), function (e) { return e.offsetHeight > 0; });
+        rows.forEach(function (e) { e.style.zoom = iz !== 1 ? iz : ""; });
+        if (!rowsBad()) break;
+      }
+    } finally { trkTrying = false; }
+    if (tight > 1) TRK_TIGHT = 1;
     while (iz > 0.8 && rowsBad()) { iz = Math.round((iz - 0.05) * 100) / 100; rows.forEach(function (e) { e.style.zoom = iz; }); }
     if (iz < wantI) FIT.shrunk.push("info");
     var said = FIT.shrunk.join() + wantC + wantI;                        // say so once per change, while customizing

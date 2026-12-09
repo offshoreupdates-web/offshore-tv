@@ -104,3 +104,8 @@
   .ch-foxnation .ch-mark { font-size: 30px; }
   .ch-foxsoul { background: linear-gradient(160deg, #5a2a86, #24103a); }
   .ch-livenow { background: linear-gradient(160deg, #c8202a, #6e0e14); }
+  /* Over the shelf, the app's name and line step down a size (the cards keep theirs), so the trackers above keep room. */
+  .hero h1, .hero p { transition: font-size .3s var(--ease); }
+  .has-shelf .hero h1 { font-size: 62px; letter-spacing: -1.2px; }
+  .has-shelf .hero p { font-size: 27px; margin-top: 6px; -webkit-line-clamp: 1; }
+  .calm .hero h1, .calm .hero p, .lite .hero h1, .lite .hero p { transition: none; }
