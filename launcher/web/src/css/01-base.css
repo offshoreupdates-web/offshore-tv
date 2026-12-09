@@ -14,15 +14,15 @@
   html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
   body { font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
 
-  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; isolation: isolate; }
   /* The stage always covers the whole screen (photo edge to edge, no black bars). On a screen wider than 16:9 it
      widens and the layout spreads to the edges; on a taller one the 1080 px layout (#frame) sits in the middle. */
   #frame { position: absolute; left: 0; top: 0; width: 100%; height: 1080px; }
 
   /* Full-screen photos, cycling with a slow cross-fade. The readability shading is baked into the JPEGs
      (tools/make_backgrounds.ps1): as a live full-screen gradient layer it caused every missed frame on the Cube. */
-  .bg { position: absolute; inset: 0; background: #000 center/cover no-repeat; opacity: 0; transition: opacity 2.6s cubic-bezier(.4,0,.2,1); will-change: opacity; z-index: 0; }
-  .bg.top { z-index: 1; }                  /* the new photo fades in over the old, which stays until it's covered */
+  .bg { position: absolute; inset: 0; background: #000 center/cover no-repeat; opacity: 0; transition: opacity 2.6s cubic-bezier(.4,0,.2,1); will-change: opacity; z-index: -2; }
+  .bg.top { z-index: -1; }                 /* the new photo fades in over the old, which stays until it's covered; both under everything else */
   .bg.on { opacity: 1; }
   /* Live background: one silent video over the photo layers, with the same readability shading the photos have baked in.
      While it plays, glass panels stop blurring (re-blurring every video frame would stutter the Cube) and get a little
