@@ -1,8 +1,15 @@
 {
-  "version": "0.19.1",
+  "version": "0.20",
   "notes": [
-    "Fixes 0.19 stopping at start-up (a photo and nothing else on screen) when the background photo came from NASA, The Met, the Art Institute of Chicago or the Library of Congress"
+    "Trackers, redesigned: your teams, the lottery and events in tidy columns on the home screen, with league logos and the next game, record and standing at a glance",
+    "Live now works like RedZone: one game at a time, jumping to a score, a team in the red zone, overtime or a close finish, for every league",
+    "Lottery: Powerball, Mega Millions and your state's games (Pennsylvania's from the PA Lottery), with the numbers, the next jackpot and when it's drawn. Settings › Sports, lottery & events",
+    "Events: count down to an event from its website, added from your phone. Next year's date shows up by itself, and a 50/50 raffle the page links to shows its jackpot",
+    "Trackers style: thin rows on the photo (the default, it covers the least), glass widgets, one panel or pills",
+    "Sunrise, sunset and the UV index sit in the clock panel, next to air quality",
+    "Your MLB team shows its record, standing, last game and spring training through the offseason, and NFL teams no longer say “Season over” by mistake",
+    "Keep watching: the app's name steps down a size over the row so the trackers keep their room, and Kodi titles no longer show formatting codes"
   ],
-  "apk": "https://offshoreupdates-web.github.io/offshore-tv/offshore-0.19.1.apk",
-  "sha256": "e2f3c8c7252f9e85dc4e96ee64a6719c67be3e9134a507b80022ab9658d81835"
+  "apk": "https://offshoreupdates-web.github.io/offshore-tv/offshore-0.20.apk",
+  "sha256": "b9649526d642926020b0f6684336a857d68e1d7b37f351f211f33fb87795aee8"
 }
