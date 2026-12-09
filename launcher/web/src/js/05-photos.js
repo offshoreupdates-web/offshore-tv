@@ -1,18 +1,25 @@
   // Background cross-fade. The next photo is decoded off-screen first (img.decode), so the fade never
   // stalls on a 1920x1080 JPEG decode; only the two layers' photos are kept in memory.
   var bgs = [document.getElementById("bgA"), document.getElementById("bgB")], front = 0, shown = "", bgTok = 0;
-  function setBg(url) {
-    if (url === shown) return;
+  // The new photo fades in on top while the old one stays fully shown underneath, then steps away: no dip through
+  // black halfway (both used to fade at once). Its credit changes as it appears, not before.
+  var bgDrop = 0;
+  function setBg(url, onShown) {
+    if (url === shown) { if (onShown) onShown(); return; }
     shown = url;
     var img = new Image(), mine = ++bgTok;               // only the newest photo asked for is shown, whatever decodes first
     img.src = url;
     var swap = function () {
       if (mine !== bgTok) return;
-      var back = 1 - front;
+      var back = 1 - front, old = bgs[front];
+      if (bgs[back].classList.contains("on")) { bgs[back].classList.remove("on"); void bgs[back].offsetWidth; }   // still fading out: start its fade-in fresh
       bgs[back].style.backgroundImage = "url(" + JSON.stringify(String(url)) + ")";   // quoted: a ' in a name can't add layers
+      bgs[back].classList.add("top"); old.classList.remove("top");
       bgs[back].classList.add("on");
-      bgs[front].classList.remove("on");
       front = back;
+      if (onShown) onShown();
+      clearTimeout(bgDrop);
+      bgDrop = setTimeout(function () { if (bgs[front] !== old) old.classList.remove("on"); }, 2700);   // after the fade
     };
     var bad = function () { if (mine === bgTok) shown = ""; };   // couldn't decode: keep the photo on screen, try again later
     if (img.decode) img.decode().then(swap, bad); else { img.onload = swap; img.onerror = bad; }
@@ -97,17 +104,20 @@
   var shownSet = "", photo = 0, photoTimer = 0;
   var forced = +new URLSearchParams(location.search).get("photo");   // ?photo=N: preview a photo
   function showPhoto(ph) {
+    var credit = function () {                                        // free licences ask for the author's name
+      if (liveSet && nativeOn) return;                                // a video's credit is showing
+      document.getElementById("credit").textContent = ph.shared ? "Shared from " + ph.a : ph.a ? "Photo: " + ph.a + (ph.l ? " · " + ph.l : "") + " · " + srcName(ph) : "";
+    };
     if (ph.u.indexOf("nas:") === 0) {                                 // on the network folder: the app fetches it first
-      nasCall("nasPhoto", ph.u.slice(4)).then(setBg, function (e) { console.info("network folder photo: " + e); });
-    } else setBg(ph.u);
-    var c = document.getElementById("credit");                        // free licences ask for the author's name
-    c.textContent = ph.shared ? "Shared from " + ph.a : ph.a ? "Photo: " + ph.a + (ph.l ? " · " + ph.l : "") + " · " + srcName(ph) : "";
+      nasCall("nasPhoto", ph.u.slice(4)).then(function (u) { setBg(u, credit); }, function (e) { console.info("network folder photo: " + e); });
+    } else setBg(ph.u, credit);
   }
   // Settings > Backgrounds previews the highlighted set behind the panel.
   var previewing = false;
   function previewBg(r) {
     if (!r) return;
     var p = r.id === "nas" ? "nas" : r.bg, list = null;
+    if (!p && r.pic == null && r.clip == null) return;               // a folder, heading or switch: what's showing stays
     if (p && p.indexOf("vid:") === 0) {                               // a live background plays while highlighted
       var pt = liveTopic(p), pc = vidCatOf(pt);
       if (!vidList(pt) && pc && !pc.local && PREFS.vidKeep !== "keep") downloadVid(pc);   // streaming: just the clip list, then it plays

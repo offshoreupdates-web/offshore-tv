@@ -64,12 +64,12 @@
     }
     else if (r.id === "use") {
       if (!NASLIST.length) toast("Test and save first (the folder needs some photos)");
-      else { PREFS.bg = "nas"; applyPrefs("bg"); }
+      else { PREFS.bg = "nas"; applyPrefs("bg"); keepBg(); }
     }
     else if (r.id === "forget") {
       app.nasForget();
       NASLIST = []; nasState = ""; NASF = { type: "smb", uid: 1000 };
-      if (PREFS.bg === "nas") { PREFS.bg = "time"; applyPrefs("bg"); }
+      if (PREFS.bg === "nas") { PREFS.bg = "time"; applyPrefs("bg"); keepBg(); }
       toast("Network folder removed");
     }
   }

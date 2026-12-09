@@ -671,7 +671,7 @@
     save("vidcats", myVidCats().filter(function (c) { return c.id !== "ytpicks"; }).concat([ys]));
     downloadVid(ys);
     toast("Saving “" + (v.t || "the video").slice(0, 40) + "” on the TV… It plays when it's ready");
-    PREFS.bg = "vid:" + ys.id; PREFS.vidClip = ""; applyPrefs("bg");
+    PREFS.bg = "vid:" + ys.id; PREFS.vidClip = ""; applyPrefs("bg"); keepBg();
     custMode = "bglive"; vidGroup = "Your videos"; custRow = Math.max(0, custRows().map(function (r) { return r.bg; }).indexOf("vid:" + ys.id));
     return true;
   }
@@ -1228,7 +1228,7 @@
             save("bgcats", myCats().concat([cat]));
             PREFS.bg = "cat:" + cat.id;
             downloadCat(cat);
-            applyPrefs("bg");
+            applyPrefs("bg"); keepBg();
             toast("Finding photos of “" + cat.name + "”…");
             custMode = "bgphotos";
             custRow = custRows().map(function (r) { return r.bg; }).indexOf(PREFS.bg);
@@ -1354,7 +1354,7 @@
           var plist = rb.bg.indexOf("cat:") === 0 ? catPhotos(rb.bg.slice(4)) : photoList(rb.bg);
           PREFS.bg = rb.bg;
           PREFS.bgPhoto = rb.pic != null && plist && plist[rb.pic] ? photoKey(rb.bg, plist[rb.pic]) : "";
-          applyPrefs("bg");
+          applyPrefs("bg"); keepBg();
           toast(PREFS.bgPhoto ? "This photo stays on" : "A new photo every " + photoEveryText());
         }
         else if (rb.id === "search") { custMode = "search"; kbIdx = 0; kbText = ""; kbField = ""; kbShift = false; }
@@ -1364,7 +1364,7 @@
           else { custMode = "search"; kbIdx = 0; kbText = ""; kbField = "yt"; kbShift = false; }
         }
         else if (rb.id === "vidq") {
-          PREFS.vidQuality = PREFS.vidQuality === "4k" ? "1080" : "4k"; applyPrefs("vidQuality");
+          PREFS.vidQuality = PREFS.vidQuality === "4k" ? "1080" : "4k"; applyPrefs("vidQuality"); keepBg();
           toast(PREFS.vidQuality === "4k" ? (app && app.tvIs4k && !app.tvIs4k() ? "4K, once the TV is set to 4K. Until then, 1080p" : "New YouTube clips in 4K") : "New YouTube clips in 1080p");
         }
         else if (custMode === "ytres" && rb.yt) {           // one video: its own page (start, length, sound)
@@ -1376,27 +1376,27 @@
           save("vidcats", myVidCats().concat([ys]));
           downloadVid(ys);
           toast("Saving " + ys.vids.length + " videos on the TV… The first one plays when it's ready");
-          PREFS.bg = "vid:" + ys.id; PREFS.vidClip = ""; applyPrefs("bg");
+          PREFS.bg = "vid:" + ys.id; PREFS.vidClip = ""; applyPrefs("bg"); keepBg();
           custMode = "bglive"; vidGroup = "Your videos"; custRow = Math.max(0, custRows().map(function (r) { return r.bg; }).indexOf("vid:" + ys.id));
         }
         else if (rb.id === "vidsnd") {
-          PREFS.vidSound = PREFS.vidSound === "off" ? "on" : "off"; applyPrefs("vidSound"); liveVolSync();
+          PREFS.vidSound = PREFS.vidSound === "off" ? "on" : "off"; applyPrefs("vidSound"); keepBg(); liveVolSync();
           toast(PREFS.vidSound === "off" ? "Background video sound off" : "Background video sound on");
         }
         else if (rb.id === "nas") {
           var nh = nasInfo();
           if (!nasReady()) toast("Network folders work on the TV");
-          else if (nh.host && NASLIST.length) { PREFS.bg = "nas"; applyPrefs("bg"); }    // set up: use its photos
+          else if (nh.host && NASLIST.length) { PREFS.bg = "nas"; applyPrefs("bg"); keepBg(); }    // set up: use its photos
           else { nasReturn = "bgphotos"; nasOpen(); }
         }
         else if (rb.id === "bgdelete") { delReturn = "bgphotos"; custMode = "bgdelete"; custRow = 0; }
         else if (rb.id === "viddelete") { delReturn = "bglive"; custMode = "viddelete"; custRow = 0; }
         else if (rb.id === "bgmatch") {
-          PREFS.bgMatch = PREFS.bgMatch === "off" ? "on" : "off"; applyPrefs("bg");
+          PREFS.bgMatch = PREFS.bgMatch === "off" ? "on" : "off"; applyPrefs("bg"); keepBg();
           toast(PREFS.bgMatch === "off" ? "Photo sets show all their photos, any time" : "Photo sets show sunsets at sunset, day at day, night at night");
         }
         else if (rb.id === "vidkeep") {
-          PREFS.vidKeep = PREFS.vidKeep === "keep" ? "stream" : "keep"; applyPrefs("vidKeep");
+          PREFS.vidKeep = PREFS.vidKeep === "keep" ? "stream" : "keep"; applyPrefs("vidKeep"); keepBg();
           toast(PREFS.vidKeep === "keep" ? "New live videos will be kept on the TV" : "New live videos will stream, using no storage");
         }
         else if (rb.vcat) {
@@ -1405,13 +1405,13 @@
           var picked = rb.clip != null && vidList(vcat.id) ? vidList(vcat.id)[rb.clip] : null;
           PREFS.bg = rb.bg;
           PREFS.vidClip = picked ? vcat.id + "|" + clipKey(picked, rb.clip) : "";   // one clip kept, or the whole set
-          applyPrefs("bg");
+          applyPrefs("bg"); keepBg();
           if (custMode === "bgclips") toast(picked ? "This clip stays on, looping" : "The whole set, a new clip every " + liveEveryText());
         }
         else if (rb.bg) {
           if (rb.cat && !rb.cat.local && !catPhotos(rb.cat.id) && !bgJobs[rb.cat.id]) { downloadCat(rb.cat); toast("Downloading " + rb.cat.name + " photos…"); }
           PREFS.bg = rb.bg;
-          applyPrefs("bg");
+          applyPrefs("bg"); keepBg();
         }
       }
     } else if (custMode === "nas") {
@@ -1547,6 +1547,13 @@
   var ACCENTS = { blue: ["#0a84ff", "10,132,255"], teal: ["#30b0c7", "48,176,199"], green: ["#30d158", "48,209,88"], orange: ["#ff9f0a", "255,159,10"],
                   pink: ["#ff375f", "255,55,95"], purple: ["#bf5af2", "191,90,242"], gold: ["#e6b422", "230,180,34"], red: ["#ff453a", "255,69,58"] };
   // Applied at once so the change can be seen; kept only after Save settings (savePrefs).
+  // A background you pick is yours at once, like a phone's wallpaper: saved on OK, not held for Settings' Save (a Home
+  // press, an app or a restart used to drop it, so the old background came back).
+  var BG_KEYS = ["bg", "bgPhoto", "vidClip", "bgMatch", "vidSound", "vidQuality", "vidKeep"];
+  function keepBg() {
+    BG_KEYS.forEach(liveSave);
+    custDirty = !!custSnapshot && JSON.stringify(PREFS) !== JSON.stringify(custSnapshot);
+  }
   function applyPrefs(key) {
     if (key !== null) custDirty = true;
     applyTheme();

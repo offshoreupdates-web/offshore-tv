@@ -21,7 +21,8 @@
 
   /* Full-screen photos, cycling with a slow cross-fade. The readability shading is baked into the JPEGs
      (tools/make_backgrounds.ps1): as a live full-screen gradient layer it caused every missed frame on the Cube. */
-  .bg { position: absolute; inset: 0; background: #000 center/cover no-repeat; opacity: 0; transition: opacity 4s ease-in-out; will-change: opacity; }
+  .bg { position: absolute; inset: 0; background: #000 center/cover no-repeat; opacity: 0; transition: opacity 2.6s cubic-bezier(.4,0,.2,1); will-change: opacity; z-index: 0; }
+  .bg.top { z-index: 1; }                  /* the new photo fades in over the old, which stays until it's covered */
   .bg.on { opacity: 1; }
   /* Live background: one silent video over the photo layers, with the same readability shading the photos have baked in.
      While it plays, glass panels stop blurring (re-blurring every video frame would stutter the Cube) and get a little
@@ -33,7 +34,8 @@
   .live-bg #bgShade { display: block; }
   /* 4K: the video is the TV's own layer behind the page, so the page's own background goes see-through. */
   html.native-vid, body.native-vid, .native-vid #stage { background: transparent !important; }
-  .native-vid .bg, .native-vid #bgVid { visibility: hidden; }
+  /* The video starts under the photo, and the photo dissolves away once its first frame is up (no flash or cut). */
+  .native-vid .bg, .native-vid #bgVid { opacity: 0 !important; visibility: hidden; transition: opacity 1.4s cubic-bezier(.4,0,.2,1), visibility 0s linear 1.4s; }
   .live-bg .frost { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .live-bg .glass:not(.focus) { background: linear-gradient(180deg, rgba(40,44,52,.72), rgba(22,24,30,.66)); }
   .light.live-bg .glass:not(.focus) { background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(242,244,248,.84)); }

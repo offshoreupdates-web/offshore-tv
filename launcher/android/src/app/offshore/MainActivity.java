@@ -119,6 +119,7 @@ public class MainActivity extends Activity {
         home.bridging = false;
         home.web.onResume();
         home.shown();
+        home.resumeVideo();                      // a live background waiting for this window
         if (guard == null) return;
         if (!fromOverlay) { guard.hideBridge(); return; }
         // Lift the overlay once the page has drawn in this window.

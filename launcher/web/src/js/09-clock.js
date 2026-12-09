@@ -50,7 +50,9 @@
     try {
       var s = JSON.parse(app.syncRead() || "null");
       if (!s || !s.keys || !s.t || s.t <= (load("syncedAt") || 0)) return false;
-      var room = (load("prefs") || {}).room;
+      var mine = load("prefs") || {}, room = mine.room;
+      var ownBg = {};                                  // each TV keeps the background chosen on it
+      ["bg", "bgPhoto", "vidClip"].forEach(function (k) { if (k in mine) ownBg[k] = mine[k]; });
       Object.keys(s.keys).forEach(function (k) {
         var v = s.keys[k];
         if (typeof v !== "string" || BACKUP_SKIP.test(k) || SYNC_KEEP.test(k) || !/^[\w:.-]{1,64}$/.test(k)) return;
@@ -59,6 +61,7 @@
       });
       var p = load("prefs") || {};                     // this TV's room: sync_tvs.ps1 names it, else its own choice, else tv.json's
       if (typeof s.room === "string" && s.room) p.room = s.room.slice(0, 30); else if (room !== undefined) p.room = room; else delete p.room;
+      if (typeof p === "object" && p) Object.keys(ownBg).forEach(function (k) { p[k] = ownBg[k]; });   // its photos and videos are its own
       localStorage.setItem("prefs", JSON.stringify(p));
       localStorage.setItem("syncedAt", JSON.stringify(s.t));
       console.info("settings synced from the living room (" + new Date(s.t).toLocaleString() + ")");

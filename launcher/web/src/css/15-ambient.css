@@ -363,3 +363,10 @@
   .calm *, .calm *::before, .calm *::after { transition-duration: .01s !important; animation-duration: .01s !important; animation-iteration-count: 1 !important; }
   .calm .tile.focus:not(.moving) { transform: none; }
   .calm .bg { transition-duration: 4s !important; }   /* the photo still fades: a fade isn't movement */
+
+  /* Screensaver: each photo drifts in very slowly (transform only, so the GPU does it). Alternate layers zoom in and
+     out so consecutive photos don't move the same way. Not with reduced motion, the lite look or a live video. */
+  @keyframes bgDriftIn { from { transform: scale(1) translate3d(0,0,0); } to { transform: scale(1.07) translate3d(-1.2%,-.6%,0); } }
+  @keyframes bgDriftOut { from { transform: scale(1.07) translate3d(1.2%,.6%,0); } to { transform: scale(1) translate3d(0,0,0); } }
+  .ambient:not(.calm):not(.lite):not(.live-bg) #bgA.on { animation: bgDriftIn 50s cubic-bezier(.25,.1,.25,1) both; will-change: opacity, transform; }
+  .ambient:not(.calm):not(.lite):not(.live-bg) #bgB.on { animation: bgDriftOut 50s cubic-bezier(.25,.1,.25,1) both; will-change: opacity, transform; }

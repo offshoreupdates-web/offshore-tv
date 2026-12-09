@@ -188,7 +188,9 @@ final class Home {
 
     void detach() {
         previewStop();
+        String keep = vidUrl != null ? vidUrl : vidWanted;
         nativeVideoStop();                       // the 4K layer only lives behind the home screen's own window
+        vidWanted = keep;                        // ...and comes back when the home screen does (attachHome)
         ViewParent p = web.getParent();
         if (p != null) ((ViewGroup) p).removeView(web);
         ctx.setBaseContext(app);
@@ -197,7 +199,7 @@ final class Home {
     // ---- Live background in 4K: Android's own player on a layer behind the (then transparent) page. The page itself is
     // drawn at 1920x1080 on Fire TV, so a video inside it can't be sharper than that; a SurfaceView behind it goes to the
     // TV's video plane at the clip's own resolution. Muted unless the page sets a volume, never takes audio focus (music in another app keeps playing),
-    // only in MainActivity's window. Tells the page guestNativeVid(event, width, height).
+    // only in MainActivity's window. Tells the page guestNativeVid(event, width, height, clip address).
     // Drawn through a TextureView (the normal graphics path), not a SurfaceView: on this TV the SurfaceView's hardware
     // video plane showed the clips upside down. The frames' own transform is applied by SurfaceTexture, and the picture
     // is scaled to cover the screen. MediaPlayer itself never takes audio focus, so music in other apps keeps playing.
@@ -207,6 +209,24 @@ final class Home {
     private android.media.MediaPlayer sidePlayer;
     private android.view.Surface bgSurface;
     private String vidUrl;
+    // Premium touches: a clip comes back where it was after an app (vidPos), fades in on its first real frame and
+    // fades through black to the next one, and every event names its clip so a late one can't skip the chosen clip.
+    private int vidPos;
+    private String vidPosUrl;
+    private boolean vidStarted, vidSwitching;
+    // The clip the page wants while there's no room for the player (the Home-button overlay over Fire TV's own home):
+    // it starts by itself once the home screen is back in its own window, so the photo never becomes the background.
+    private String vidWanted;
+    private void vidEvent(String ev, int w, int h, String url) {
+        js("window.guestNativeVid && guestNativeVid('" + ev + "'," + w + "," + h + "," + org.json.JSONObject.quote(url == null ? "" : url) + ")");
+    }
+    private void vidReveal(final android.media.MediaPlayer m) {
+        if (m != player || tex == null || vidSwitching || tex.getAlpha() >= 1f && tex.getTag() == m) return;   // not mid-switch
+        tex.setTag(m);
+        tex.animate().cancel();
+        tex.animate().alpha(1f).setDuration(900).start();
+        vidEvent("playing", m.getVideoWidth(), m.getVideoHeight(), vidUrl);
+    }
     /** The page's volume for a clip saved with its sound (0 to 0.6). Silent while the home screen isn't in front. */
     private float vidVol;
 
@@ -245,17 +265,31 @@ final class Home {
     private void nativeVideoPlay(final String url) {
         ViewParent p = web.getParent();
         if (!(p instanceof ViewGroup) || MainActivity.current == null || ((ViewGroup) p).getContext() != MainActivity.current) {
-            js("window.guestNativeVid && guestNativeVid('unavailable',0,0)");
+            vidWanted = url;                                               // played once there's room (resumeVideo)
+            vidEvent("unavailable", 0, 0, url);
             return;
         }
+        vidWanted = null;
         ViewGroup parent = (ViewGroup) p;
+        if (url.equals(vidUrl) && tex != null && tex.getParent() == parent) {   // the clip already here: no rebuild
+            if (player != null) {
+                if (vidStarted && visible && pvBox == null) try { if (!player.isPlaying()) player.start(); } catch (IllegalStateException ignored) { }
+                if (vidStarted && tex.getAlpha() > 0f) vidEvent("playing", player.getVideoWidth(), player.getVideoHeight(), url);
+                return;
+            }
+            if (!tex.isAvailable()) return;                                // its surface is coming back: it starts then
+        }
+        final boolean switching = player != null && vidStarted && tex != null && tex.isAvailable() && tex.getParent() == parent;
         vidUrl = url;
         if (tex == null) {
             tex = new android.view.TextureView(MainActivity.current);
             tex.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
                 @Override public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture st, int w, int h) { if (vidUrl != null) startPlayer(vidUrl); }
                 @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture st, int w, int h) { coverScreen(); }
-                @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) { releasePlayer(); return true; }
+                @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) {
+                    if (player != null && vidStarted) try { vidPos = player.getCurrentPosition(); vidPosUrl = vidUrl; } catch (IllegalStateException ignored) { }
+                    releasePlayer(); return true;                         // an app took the screen: the decoder is its
+                }
                 @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture st) { }
             });
         }
@@ -267,11 +301,20 @@ final class Home {
         // Every video frame redraws the window. Without a layer the page's compositor ran again for each one (about
         // half a CPU core on a Cube); in its own GPU layer the unchanged page is reused and only blended over the frame.
         web.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
-        if (tex.isAvailable()) startPlayer(url);                          // otherwise when its surface is ready
+        if (!tex.isAvailable()) return;                                    // started when its surface is ready
+        if (switching) {                                                   // the next clip: fade through black, no cut
+            vidSwitching = true;
+            tex.animate().cancel();
+            tex.animate().alpha(0f).setDuration(500).withEndAction(new Runnable() {
+                @Override public void run() { if (url.equals(vidUrl) && tex != null && tex.isAvailable()) startPlayer(url); }
+            }).start();
+        } else startPlayer(url);
     }
 
     private void startPlayer(String url) {
         releasePlayer();
+        vidStarted = false; vidSwitching = false;
+        if (tex != null) { tex.animate().cancel(); tex.setAlpha(0f); tex.setTag(null); }   // shown on its first frame
         try {
             final android.media.MediaPlayer mp = new android.media.MediaPlayer();
             player = mp;
@@ -292,29 +335,43 @@ final class Home {
             mp.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
                 @Override public void onPrepared(android.media.MediaPlayer m) {
                     if (m != player) return;
+                    if (vidPos > 0 && vidUrl != null && vidUrl.equals(vidPosUrl)) try { m.seekTo(vidPos); } catch (IllegalStateException ignored) { }
+                    vidPos = 0; vidPosUrl = null;
                     if (pvBox != null) { pvPausedBg = true; return; }      // the guide's preview is playing: one decoder at a time
+                    vidStarted = true;
+                    if (!visible) return;                                   // ready behind an app: shown() starts it
                     m.start();
                     startSideSound(vidUrl == null ? "" : vidUrl);
-                    js("window.guestNativeVid && guestNativeVid('playing'," + m.getVideoWidth() + "," + m.getVideoHeight() + ")");
+                    main.postDelayed(new Runnable() { @Override public void run() { vidReveal(m); } }, 1500);   // if no first-frame note comes
+                }
+            });
+            mp.setOnInfoListener(new android.media.MediaPlayer.OnInfoListener() {
+                @Override public boolean onInfo(android.media.MediaPlayer m, int what, int extra) {
+                    if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) vidReveal(m);   // the first real frame
+                    return false;
                 }
             });
             mp.setOnVideoSizeChangedListener(new android.media.MediaPlayer.OnVideoSizeChangedListener() {
                 @Override public void onVideoSizeChanged(android.media.MediaPlayer m, int w, int h) { coverScreen(); }
             });
             mp.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
-                @Override public void onCompletion(android.media.MediaPlayer m) { if (m == player) js("window.guestNativeVid && guestNativeVid('ended',0,0)"); }
+                @Override public void onCompletion(android.media.MediaPlayer m) { if (m == player) vidEvent("ended", 0, 0, vidUrl); }
             });
             mp.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() {
                 @Override public boolean onError(android.media.MediaPlayer m, int what, int extra) {
                     Log.w(TAG, "live background: player error " + what + "/" + extra);
-                    if (m == player) js("window.guestNativeVid && guestNativeVid('error'," + what + "," + extra + ")");
+                    if (m == player) {                                  // a retry rebuilds it
+                        String u = vidUrl; boolean old = vidSwitching;
+                        releasePlayer();
+                        if (!old) vidEvent("error", what, extra, u);    // mid-switch it was the outgoing clip: the next one carries on
+                    }
                     return true;
                 }
             });
             mp.prepareAsync();
         } catch (Exception e) {
             Log.w(TAG, "live background: " + e);
-            js("window.guestNativeVid && guestNativeVid('error',0,0)");
+            vidEvent("error", 0, 0, url);
         }
     }
 
@@ -335,6 +392,7 @@ final class Home {
         if (player == null) return;
         try { player.release(); } catch (Exception ignored) { }
         player = null;
+        vidStarted = false;
         if (bgSurface != null) { bgSurface.release(); bgSurface = null; }
     }
 
@@ -362,7 +420,7 @@ final class Home {
             return;
         }
         previewRelease();
-        if (player != null && !pvPausedBg) { try { player.pause(); pvPausedBg = true; } catch (IllegalStateException ignored) { } }
+        if (player != null && vidStarted && !pvPausedBg) { try { player.pause(); if (sidePlayer != null) sidePlayer.pause(); pvPausedBg = true; } catch (IllegalStateException ignored) { } }
         ViewGroup parent = (ViewGroup) p;
         pvUrl = url; pvSeq = seq;
         int W = web.getWidth(), H = web.getHeight();
@@ -401,7 +459,11 @@ final class Home {
     private void resumeBackground() {
         if (!pvPausedBg) return;
         pvPausedBg = false;
-        if (player != null && visible) try { player.start(); if (sidePlayer == null) startSideSound(vidUrl == null ? "" : vidUrl); } catch (IllegalStateException ignored) { }
+        if (player != null && visible) try {
+            player.start(); vidStarted = true;
+            if (sidePlayer == null) startSideSound(vidUrl == null ? "" : vidUrl); else sidePlayer.start();
+            vidReveal(player);
+        } catch (IllegalStateException ignored) { }
     }
 
     private void previewStart() {
@@ -481,8 +543,13 @@ final class Home {
         LiveTv.forgetChannels();
     }
 
+    /** The home screen is back in MainActivity: the clip the page asked for while it couldn't play, now. */
+    void resumeVideo() {
+        if (vidWanted != null && vidUrl == null) nativeVideoPlay(vidWanted);
+    }
+
     void nativeVideoStop() {
-        vidUrl = null;
+        vidUrl = null; vidWanted = null;
         releasePlayer();
         if (tex != null && tex.getParent() != null) ((ViewGroup) tex.getParent()).removeView(tex);
         tex = null;
@@ -542,6 +609,11 @@ final class Home {
     void shown() {
         visible = true;
         applyVideoVolume();
+        if (player != null && vidStarted && pvBox == null) try {           // where it was
+            player.start();
+            if (sidePlayer != null) sidePlayer.start(); else startSideSound(vidUrl == null ? "" : vidUrl);
+            vidReveal(player);
+        } catch (IllegalStateException ignored) { }
         thaw();                                     // timers first, so guestShown's catch-up can run
         if (pageReady) web.evaluateJavascript("window.guestShown && guestShown()", null);
         if (cm != null) postNet();                  // Wi-Fi bars aren't polled while hidden
@@ -1579,6 +1651,7 @@ final class Home {
         visible = false;
         previewStop();                            // VLC or any app: the guide's preview never plays behind it
         applyVideoVolume();
+        if (player != null && vidStarted) try { player.pause(); if (sidePlayer != null) sidePlayer.pause(); } catch (IllegalStateException ignored) { }
         main.removeCallbacks(freeze); main.removeCallbacks(alertsTick);
         main.postDelayed(freeze, 8000);           // after the page's own tidy-up (tile order, a reload) has run
         if (reloadIfConfigChanged()) return;

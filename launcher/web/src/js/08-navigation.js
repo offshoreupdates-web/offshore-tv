@@ -61,7 +61,8 @@
     homeVisible = false; document.body.classList.add("away"); npfClose();
     if (RD.now && RD.mode === "page") { rdStop(); }   // Radio is the home screen's: it stops when an app opens (the page's player can't step aside for it)
     vidEl.pause();                               // a live background never plays behind an app
-    if (nativeOn) { nativeOff(); liveResume = true; }   // the 4K player lets go of the decoder; back on return
+    clearTimeout(liveTimer); liveTimer = 0; liveAwayAt = Date.now();   // no clip starts behind the app; the TV's player pauses itself and lets
+                                                 // go of the decoder, then picks up where it was when Home comes back
     bgs[1 - front].style.backgroundImage = "";   // the faded-out photo: its decoded copy goes back to the app (the shown one stays)
     if (SLEEP.on) sleepStop(true);               // an app opened: its sound, not ours
     if (appsDirty) { appsDirty = false; setTimeout(function () { location.reload(); }, 1500); return; }

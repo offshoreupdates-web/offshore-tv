@@ -975,6 +975,7 @@
   function liveOn() { return PREFS.bg.indexOf("vid:") === 0 && !!vidList(liveTopic()); }
   function liveCanPlay() { return homeVisible && !document.hidden; }
   function liveStop() {
+    clearTimeout(liveTimer); liveTimer = 0;
     nativeOff();
     liveSet = ""; vidEl.pause(); vidEl.classList.remove("on");
     vidEl.removeAttribute("src"); try { vidEl.load(); } catch (e) {}               // frees the decoder
@@ -992,25 +993,32 @@
     if (!liveOn()) { if (liveSet) { liveStop(); shownSet = ""; nextPhoto(); } return; }
     document.body.classList.add("live-bg");
     var want = "vid:" + liveTopic(), pin = pinnedClip(liveTopic());   // liveSet is the set actually playing ("seasonal" resolved)
+    if (liveAwayAt && homeVisible) { liveStart += Date.now() - liveAwayAt; liveAwayAt = 0; }   // time in an app doesn't count toward the next clip
     if (liveSet !== want || (pin >= 0 && liveIdx !== pin)) { liveSet = want; liveIdx = pin >= 0 ? pin : 0; liveFails = 0; livePlay(); }
-    else if (liveResume) { liveResume = false; livePlay(); }          // the 4K player was let go while an app was open
+    else if (nativeOn && liveClip && app && app.nativeVideo) app.nativeVideo(liveClip.play);   // the same clip: carries on (no restart)
+    else if (!nativeOn && !liveTimer && liveCanPlay() && (!liveClip || app && app.nativeVideo)) livePlay();   // a start that was waiting (an app opened)
     else if (!nativeOn && vidEl.paused && liveCanPlay()) vidEl.play().catch(function () {});
   }
   // A set goes back to photos only once every clip in it has failed in a row (at least 3 tries).
   function liveGiveUp() { var l = liveSet && vidList(liveSet.slice(4)); return Math.max(3, l ? l.length : 0); }
+  var liveTimer = 0;
   function livePlay() {
     var list = vidList(liveSet.slice(4));
     if (!list) { liveSync(); return; }
-    var v = list[liveIdx % list.length];
-    vidEl.classList.remove("on");
-    setTimeout(function () {                              // after the fade out, so the cut never shows
-      if (!liveSet) return;
+    var v = list[liveIdx % list.length], native = !!(app && app.nativeVideo);
+    clearTimeout(liveTimer);                              // only the newest request plays
+    if (!native) vidEl.classList.remove("on");
+    // The TV's player fades through black itself; the page's own video fades out first, so the cut never shows.
+    liveTimer = setTimeout(function () {
+      liveTimer = 0;
+      if (!liveSet || !liveCanPlay()) return;
       liveStart = Date.now(); liveClip = v; vidPlayed(liveSet.slice(4));
       var four = want4k(v) && liveCanPlay();
       document.getElementById("credit").textContent = v.shared ? "Video shared from " + v.a : "Video: " + v.a + (v.l ? " · " + v.l : "") + " · " + srcName(v) + (four ? " · 4K" : "");
       // On the TV every clip plays in its own player, behind the page: Fire TV's web view won't play these WebM clips
       // (each failed at once, MEDIA_ERR_SRC_NOT_SUPPORTED-style), and the TV's player is lighter anyway.
       if (app && app.nativeVideo) {
+        clearTimeout(nativeOffTimer);
         nativeOn = true; vidEl.pause(); vidEl.removeAttribute("src");
         liveClip.play = four ? v.u4 : v.u;
         app.nativeVideo(liveClip.play);
@@ -1019,7 +1027,7 @@
       }
       if (four) { vidEl.src = v.u4; } else { nativeOff(); vidEl.src = v.u; }   // the preview has no app: 4K in the page
       if (liveCanPlay()) vidEl.play().catch(function () {});
-    }, 700);
+    }, native ? 0 : 700);
   }
   // Both players loop the clip themselves (no gap). Only if one ever stops at the end anyway, it's started again here.
   function liveNext() {
@@ -1033,12 +1041,15 @@
     if (!list || list.length < 2 || pinnedClip(id) >= 0) return;
     liveIdx++; livePlay();
   }, 5000);
+  // A live background that had to give up (offline, a clip gone) is tried again every few minutes: the photos are only
+  // a stand-in, never the new choice.
+  setInterval(function () { if (PREFS.bg.indexOf("vid:") === 0 && !liveSet && liveCanPlay() && !previewing) { liveFails = 0; liveSync(); } }, 300000);
   vidEl.loop = true;
   vidEl.addEventListener("playing", function () { liveFails = 0; vidEl.classList.add("on"); });
   vidEl.addEventListener("ended", liveNext);
   // 4K: Android's player behind the page (Home.nativeVideoPlay). The page goes see-through while it plays; an error,
   // or no room for it (the Home-button overlay), plays that clip's 1080p copy in the page instead.
-  var nativeOn = false, liveClip = null, liveResume = false, nativeRes = "", no4k = {};
+  var nativeOn = false, liveClip = null, liveAwayAt = 0, nativeRes = "", no4k = {};
   // A clip saved with its sound plays it quietly (Settings › Live video › Sound: on or off), and goes silent while music plays
   // in another app, Offshore's Radio or a sleep sound is on, or the home screen isn't in front (the app sees to that).
   // Only the TV's own player has sound; the page's video stays muted.
@@ -1056,21 +1067,31 @@
     var v = liveVol();
     if (v !== liveVolNow) { liveVolNow = v; app.nativeVideoVolume(v); }
   }
+  // Back to photos: the photo dissolves in over the still-playing video, which stops once it's covered.
+  var nativeOffTimer = 0;
   function nativeOff() {
-    if (nativeOn && app && app.nativeVideo) app.nativeVideo("");
+    var was = nativeOn;
     nativeOn = false; document.body.classList.remove("native-vid"); document.documentElement.classList.remove("native-vid");
+    clearTimeout(nativeOffTimer);
+    if (was && app && app.nativeVideo) nativeOffTimer = setTimeout(function () { if (!nativeOn) app.nativeVideo(""); }, 2800);
   }
-  window.guestNativeVid = function (ev, w, h) {
+  window.guestNativeVid = function (ev, w, h, url) {
     if (!nativeOn) return;
+    if (url != null && liveClip && url !== liveClip.play) return;    // about a clip from before: not this one
     if (ev === "playing") { liveFails = 0; nativeRes = w + "×" + h; liveVolSync(); document.body.classList.add("native-vid"); document.documentElement.classList.add("native-vid"); }
     else if (ev === "ended") liveNext();
-    else {                                                // error / unavailable
+    else if (ev === "unavailable") {                      // the Home-button overlay: no room for the player just now. The
+      document.body.classList.remove("native-vid");       // photo stands in; the TV starts the clip itself when the home
+      document.documentElement.classList.remove("native-vid");   // screen is back in its own window (not a failure)
+    }
+    else {                                                // error
       console.info("live background: TV player " + ev + " " + w + "/" + h + " for " + (liveClip && liveClip.play));
       if (liveClip && liveClip.play === liveClip.u4 && liveClip.u4) {   // 4K failed: the same clip in 1080p
         no4k[liveClip.u4] = true; liveClip.play = liveClip.u; app.nativeVideo(liveClip.u); return;
       }
       nativeOff();
-      if (++liveFails >= liveGiveUp()) { liveStop(); shownSet = ""; nextPhoto(); return; }   // nothing plays: photos again
+      if (++liveFails >= liveGiveUp()) { liveStop(); shownSet = ""; nextPhoto(); return; }   // nothing plays: photos for now (tried again below)
+      if (pinnedClip(liveSet.slice(4)) >= 0) { clearTimeout(liveTimer); liveTimer = setTimeout(function () { liveTimer = 0; livePlay(); }, 4000); return; }   // the chosen clip: try it again, never another
       liveIdx++; livePlay();
     }
   };
