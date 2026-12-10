@@ -80,6 +80,8 @@
   .ss-mirror .mcal .dn { font-size: 26px; letter-spacing: 1px; }
   .ss-mirror .mcal .dd { font-size: 30px; color: var(--text-2); }
   .ss-mirror .mcal svg { width: 36px; height: 36px; margin: 0; }
+  /* Days only: no weather to fill the row, so the date sits where it would be. */
+  .ss-mirror .mcal.days .dd { display: block; grid-column: 3; text-align: right; font-size: 28px; font-variant-numeric: tabular-nums; }
   .ss-mirror .mcal .hl { font-size: 28px; text-align: right; }
   .ss-mirror .mcal .hl small { font-size: 28px; margin-left: 14px; }
   .mgreet { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 54px;

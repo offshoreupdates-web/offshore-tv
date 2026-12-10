@@ -625,7 +625,7 @@
     copyBeach();
     document.getElementById("mGreet").textContent = T(h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 22 ? "Good evening" : "Good night");
     var box = document.getElementById("mCal"), mode = PREFS.ssCal;
-    box.classList.toggle("on", mode !== "off");
+    box.classList.toggle("on", mode !== "off"); box.classList.toggle("days", mode === "days");
     if (mode === "off") { calKey = ""; return; }
     var now = new Date(), key = mode + now.toDateString() + now.getHours() + units() + PREFS.lang;
     if (key === calKey) return;
