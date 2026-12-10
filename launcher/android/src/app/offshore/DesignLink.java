@@ -114,11 +114,6 @@ final class DesignLink {
             else if (low.startsWith("host:")) host = l.substring(5).trim();
             else if (low.startsWith("origin:")) origin = l.substring(7).trim();
         }
-        // Only by the TV's address (a name could be a rebinding trick), and only from this page, not another site's.
-        if (!host.matches("[0-9.]+(:[0-9]+)?") || origin != null && !origin.equals("http://" + host)) {
-            send(s, 403, "application/json", "{\"error\":\"Not allowed.\"}"); return;
-        }
-        if ("GET".equals(req[0]) && "/".equals(path)) { page(s); return; }
         String body = "";
         if ("POST".equals(req[0])) {
             if (len <= 0 || len > 16384) { send(s, 413, "application/json", "{\"error\":\"too big\"}"); return; }
@@ -129,6 +124,12 @@ final class DesignLink {
             }
             body = new String(b, "UTF-8");
         }
+        // Only by the TV's address (a name could be a rebinding trick), and only from this page, not another site's.
+        // Checked once the request is read in full, so the refusal reaches the browser instead of a reset connection.
+        if (!host.matches("[0-9.]+(:[0-9]+)?") || origin != null && !origin.equals("http://" + host)) {
+            send(s, 403, "application/json", "{\"error\":\"Not allowed.\"}"); return;
+        }
+        if ("GET".equals(req[0]) && "/".equals(path)) { page(s); return; }
         if ("POST".equals(req[0]) && "/pair".equals(path)) {
             String answer;
             synchronized (this) {
