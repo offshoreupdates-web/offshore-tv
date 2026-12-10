@@ -229,12 +229,12 @@
     document.getElementById("wText").textContent = T(ic[1]);
     document.getElementById("weather").classList.add("on");
     document.getElementById("wMore").textContent = w.next ? T(w.next) : "";   // the clock panel's week strip already has the highs
-    // The screensaver: a large temperature beside the symbol, the sky under it; then the day's high and low and what's
-    // coming, as separate facts rather than one run-on line.
-    document.getElementById("mWx").innerHTML = ic[0] + '<span class="mwt"><b>' + Math.round(w.temp) + '°</b><span class="mwc">' + esc(T(ic[1])) + "</span></span>";
-    var mm = document.getElementById("mWxMore");
-    mm.innerHTML = (w.hi != null ? '<span class="mhl">' + (w.hlLabel ? esc(T("Tomorrow")) + " " : "") + "<i>H</i> " + Math.round(w.hi) + "°  <i>L</i> " + Math.round(w.lo) + "°</span>" : "") +
-      (w.next ? '<span class="mnx">' + esc(T(w.next)) + "</span>" : "");
+    // The screensaver: the symbol and temperature on one line, then one fact per line: the sky, the high and low, and
+    // (quieter) what's coming.
+    document.getElementById("mWx").innerHTML = ic[0] + '<b class="mwt">' + Math.round(w.temp) + "°</b>";
+    document.getElementById("mWxMore").innerHTML = '<div class="mwc">' + esc(T(ic[1])) + "</div>" +
+      (w.hi != null ? '<div class="mhl">' + (w.hlLabel ? esc(T("Tomorrow")) + "  " : "") + "H:" + Math.round(w.hi) + "°  L:" + Math.round(w.lo) + "°</div>" : "") +
+      (w.next ? '<div class="mnx">' + esc(T(w.next)) + "</div>" : "");
     BEACH.day = w.day;
     renderBeach();
     renderFresh();

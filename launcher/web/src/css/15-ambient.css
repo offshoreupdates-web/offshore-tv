@@ -404,22 +404,18 @@
   .ss-mirror.ambient .mz { transition: opacity 1.8s var(--ease), visibility 0s linear 0s, translate 12s ease-in-out; }
   .ss-mirror.laying .mz { translate: 0px 0px; }             /* previewed or edited: exactly where it sits */
 
-  /* Weather on the screensaver: a large temperature beside its symbol, the sky beneath, then the high and low and
-     what's coming as two quiet facts. */
-  .mwx { align-items: center; gap: 22px; margin-top: 18px; }
-  .mwx svg, .ss-mirror .mwx svg { width: 78px; height: 78px; stroke-width: 1.2; flex: none; }
-  .mwt { display: flex; flex-direction: column; line-height: 1; }
-  .mwt b { font-size: 84px; font-weight: 200; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
-  .mwc { font-size: 30px; font-weight: 300; color: rgba(255,255,255,.88); margin-top: 6px; }
-  .mz.tr .mwx, .mz.br .mwx { flex-direction: row-reverse; justify-content: flex-start; }   /* reversed: flex-start is the right edge */
-  .mz.tr .mwt, .mz.br .mwt { align-items: flex-end; }
-  .mz.c .mwt { align-items: flex-start; }
-  #mWxMore { display: flex; flex-wrap: wrap; gap: 6px 26px; white-space: normal; font-size: 27px; margin-top: 14px; }
-  .mz.tr #mWxMore, .mz.br #mWxMore { justify-content: flex-end; }
-  .mz.c #mWxMore { justify-content: center; }
-  .mhl { color: #fff; font-weight: 400; font-variant-numeric: tabular-nums; }
-  .mhl i { font-style: normal; font-size: .72em; font-weight: 600; letter-spacing: 1px; color: rgba(255,255,255,.6); margin-right: 2px; }
-  .mnx { color: rgba(255,255,255,.8); }
+  /* Weather on the screensaver: symbol and temperature on one line, then one fact per line on the same edge. The
+     source line shows only when the weather is out of date. */
+  .mwx { align-items: center; gap: 16px; margin-top: 18px; }
+  .mwx svg, .ss-mirror .mwx svg { width: 56px; height: 56px; stroke-width: 1.4; flex: none; }
+  .mwt { font-size: 64px; font-weight: 300; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+  .mz.tr .mwx, .mz.br .mwx { justify-content: flex-end; }
+  .mz.c .mwx { justify-content: center; }
+  #mWxMore { display: block; white-space: normal; margin-top: 10px; line-height: 1.35; }
+  .mwc { font-size: 30px; font-weight: 400; color: #fff; }
+  .mhl { font-size: 26px; font-weight: 400; color: rgba(255,255,255,.85); font-variant-numeric: tabular-nums; white-space: pre; }
+  .mnx { font-size: 24px; font-weight: 300; color: rgba(255,255,255,.68); margin-top: 2px; }
+  .mat:not(.stale) { display: none; }                           /* both styles */
   /* Walk or run: one sentence, the figure and the verdict word in its colour; the reason quieter beneath. */
   .mout { white-space: normal; }
   .mo-top { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 300; }
