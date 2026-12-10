@@ -202,7 +202,7 @@
     }
     else return;
     keys.forEach(liveSave);                                // kept as you go
-    custDirty = !!custSnapshot && JSON.stringify(PREFS) !== JSON.stringify(custSnapshot);
+    custDirty = prefsChanged();
     if (home) fitSoon(); else fitSaverSoon();
     designPushSoon();
     setTimeout(designPushSoon, 600);                       // and again once things have settled (fit, fonts)

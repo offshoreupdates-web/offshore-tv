@@ -73,3 +73,35 @@
   body.designing.dz-paired .dzcard .dz-big { font-size: 24px; margin: 0; }
   body.designing.dz-paired .dzcard .dz-line { font-size: 18px; }
   body.designing.dz-paired .dzcard .dz-foot { margin-top: 6px; font-size: 16px; }
+
+  /* Settings › Screensaver › Edit on screen: the screensaver itself, with a soft ring round each item, a bright one on
+     the item in focus, a small menu beside it, and a bar of actions along the bottom. */
+  body.ss-editing #cust, body.ss-editing .hint, body.ss-editing #pills { visibility: hidden; opacity: 0; }
+  .ssed { display: none; position: absolute; inset: 0; z-index: 46; pointer-events: none; }
+  body.ss-editing .ssed { display: block; }
+  .se-ring { position: absolute; border-radius: 26px; border: 2px dashed rgba(255,255,255,.22); transition: all .28s var(--ease); }
+  .se-ring.on { border: 3px solid rgba(255,255,255,.95); background: rgba(255,255,255,.06);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 0 36px rgba(255,255,255,.28), inset 0 0 24px rgba(255,255,255,.08); }
+  .se-ring.moving { border-color: var(--accent); background: rgba(var(--accent-rgb), .12);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 0 44px rgba(var(--accent-rgb), .55); animation: seLift 1.6s ease-in-out infinite alternate; }
+  @keyframes seLift { from { transform: scale(1); } to { transform: scale(1.015); } }
+  .se-tag { position: absolute; left: 18px; top: -19px; padding: 5px 14px; border-radius: 14px; font-size: 19px; font-weight: 600;
+    background: #fff; color: #111; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .se-ring.moving .se-tag { background: var(--accent); color: #fff; }
+  .se-pop { display: none; position: absolute; width: 420px; padding: 18px 14px 14px; border-radius: 28px; flex-direction: column; gap: 4px; }
+  .se-pop.on { display: flex; animation: sePop .2s var(--ease); }
+  @keyframes sePop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+  .se-pk { font-size: 18px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; opacity: .65; padding: 0 14px 8px; }
+  .se-pr { display: flex; justify-content: space-between; align-items: center; height: 58px; padding: 0 16px; border-radius: 16px; font-size: 26px; }
+  .se-pr.on { background: linear-gradient(180deg, #fff, #eef1f5); color: #111; box-shadow: 0 8px 22px rgba(0,0,0,.3); }
+  .se-pv { font-size: 22px; opacity: .75; }
+  .se-bar { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); padding: 14px 20px 12px; border-radius: 30px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .se-chips { display: flex; gap: 10px; }
+  .se-chip { padding: 12px 26px; border-radius: 28px; font-size: 25px; font-weight: 500; background: rgba(255,255,255,.08); white-space: nowrap;
+    transition: transform .18s var(--ease); }
+  .se-chip.on { background: linear-gradient(180deg, #fff, #eef1f5); color: #111; transform: scale(1.07); box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+  .se-hint { font-size: 19px; opacity: .75; }
+  .focus-accent .se-chip.on, .focus-accent .se-pr.on { background: var(--accent); color: #fff; }
+  .light .se-chip.on, .light .se-pr.on { background: #1c1c1e; color: #fff; }
+  .se-pr.note { height: auto; padding: 8px 16px 4px; font-size: 20px; opacity: .7; white-space: normal; }

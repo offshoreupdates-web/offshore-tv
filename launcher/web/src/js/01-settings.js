@@ -16,7 +16,7 @@
     { key: "ssStocks", label: "Stocks", link: "ssStocks" },
     { key: "ssCrypto", label: "Crypto", link: "ssCrypto" },
     { key: "ssLayout", label: "Layout", link: "ssPick" },
-    { key: "ssEdit", label: "Customize layout", link: "ssLayout" },
+    { key: "ssEdit", label: "Edit on screen", link: "ssLayout" },
     { key: "ssDesign", label: "Design on your phone", link: "design" },
     { key: "sleep", label: "Sleep sounds", link: "sleep" },
     { key: "ssSize", label: "Text size", opts: [["normal", "Comfortable"], ["large", "Large"]] },

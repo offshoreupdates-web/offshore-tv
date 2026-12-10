@@ -490,19 +490,6 @@
     else if (!on && taskTimer) { clearInterval(taskTimer); taskTimer = 0; }
   }
 
-  // Settings > Screensaver > Layout: a ready-made layout to start from, text size, then every item with its place
-  // (◀ ▶ moves it between corners, centre and off; OK moves it up within its corner), and Reset. The screensaver shows
-  // behind the list while you work (renderCustom adds "laying").
-  function layoutRows() {
-    var name = function (list, v) { return (list.filter(function (x) { return x[0] === v; })[0] || [v, v])[1]; };
-    return [{ label: "Text size", value: PREFS.ssSize === "large" ? "Large" : "Comfortable", act: true, id: "size" },
-            { label: "◀ ▶ moves an item  ·  OK for its size, order and fine position", act: true, none: true }]
-      .concat(orderOf().map(function (id) {
-        var t = modTune(id), extra = (t.size !== 1 ? "  ·  " + name(SIZES, t.size) : "") + (t.dx || t.dy ? "  ·  nudged" : "");
-        return { label: name(MODULES, id), value: name(PLACES, placeOf(id)) + extra + "  ›", act: true, mod: id };
-      }))
-      .concat([{ label: "Reset layout", value: "", act: true, id: "reset" }]);
-  }
   // Settings > Home screen > Layout: ready-made home screens. The Settings list steps away and a slim chooser runs
   // along the bottom, so each one is tried on the real home screen (◀ ▶), kept (OK) or undone (Back). Auto-fit
   // (fitHome) keeps every one tidy whatever the TV's content.
@@ -531,63 +518,12 @@
     return "Custom";
   }
   // (The chooser itself, shared with the screensaver's, is in 23c-layouts.)
-  // One item's page (OK on it in Layout): place, size, order and a nudge in 20-pixel steps, kept inside the screen.
-  var SIZES = [[0.8, "Small"], [1, "Medium"], [1.2, "Large"], [1.45, "Extra large"]], ssItem = "";
+  // A screensaver item's own size and nudge (Edit on screen, 23g; Design on your phone, 23f).
+  var SIZES = [[0.8, "Small"], [1, "Medium"], [1.2, "Large"], [1.45, "Extra large"]];
   function modTune(id) { var t = (PREFS.ssMod || {})[id] || {}; return { size: t.size || 1, dx: t.dx || 0, dy: t.dy || 0 }; }
   function setTune(id, t) { PREFS.ssMod = Object.assign({}, PREFS.ssMod || {}); PREFS.ssMod[id] = t; applyPrefs("ssMod"); }
-  function itemRows() {
-    var id = ssItem, t = modTune(id), name = function (list, v) { return (list.filter(function (x) { return x[0] === v; })[0] || [v, v])[1]; };
-    var px = function (v, neg, pos) { return v ? Math.abs(v) + " px " + (v < 0 ? neg : pos) : "None"; };
-    return [{ label: "Place", value: name(PLACES, placeOf(id)), act: true, adj: true, id: "place" },
-            { label: "Size", value: name(SIZES, t.size), act: true, adj: true, id: "isize" },
-            { label: "Move up in its corner", value: "", act: true, id: "up" },
-            { label: "Move down in its corner", value: "", act: true, id: "down" },
-            { label: "Nudge left or right", value: px(t.dx, "left", "right"), act: true, adj: true, id: "dx" },
-            { label: "Nudge up or down", value: px(t.dy, "up", "down"), act: true, adj: true, id: "dy" },
-            { label: "Reset this item", value: "", act: true, id: "ireset" }];
-  }
-  function moveInCorner(id, dir) {
-    var place = Object.assign({}, LAYOUTS[0][2], PREFS.ssPlace || {}), order = orderOf(), me = order.indexOf(id);
-    for (var j = me + dir; j >= 0 && j < order.length; j += dir) if (place[order[j]] === place[id]) break;
-    if (j < 0 || j >= order.length) { toast(dir < 0 ? "Already first in its corner" : "Already last in its corner"); return; }
-    order.splice(me, 1); order.splice(j, 0, id);
-    PREFS.ssOrder = order; applyPrefs("ssOrder");
-  }
-  function itemNav(action, rows) {
-    var r = rows[custRow], id = ssItem, t = modTune(id), step = action === "left" ? -1 : 1;
-    if (!r) return;
-    if (r.id === "place" && action !== "ok") {
-      var place = Object.assign({}, LAYOUTS[0][2], PREFS.ssPlace || {}), i = PLACES.map(function (p) { return p[0]; }).indexOf(place[id]);
-      place[id] = PLACES[(i + step + PLACES.length) % PLACES.length][0]; PREFS.ssPlace = place; applyPrefs("ssPlace");
-    } else if (r.id === "isize" && action !== "ok") {
-      var s = SIZES.map(function (x) { return x[0]; }).indexOf(t.size);
-      t.size = SIZES[Math.max(0, Math.min(SIZES.length - 1, s + step))][0]; setTune(id, t);
-    } else if ((r.id === "dx" || r.id === "dy") && action !== "ok") {
-      t[r.id] = Math.max(-240, Math.min(240, t[r.id] + step * 20)); setTune(id, t);
-    } else if (action === "ok" && (r.id === "up" || r.id === "down")) moveInCorner(id, r.id === "up" ? -1 : 1);
-    else if (action === "ok" && r.id === "ireset") { setTune(id, { size: 1, dx: 0, dy: 0 }); toast("Item reset"); }
-  }
-  function layoutNav(action, rows) {
-    var r = rows[custRow];
-    if (!r) return;
-    if (r.id === "preset") {
-      var at = LAYOUTS.map(function (l) { return l[1]; }).indexOf(layoutName());
-      useLayout(action === "left" ? (at < 0 ? 0 : at - 1) : at + 1);
-    } else if (r.id === "size") {
-      PREFS.ssSize = PREFS.ssSize === "large" ? "normal" : "large"; applyPrefs("ssSize");
-    } else if (r.id === "reset" && action === "ok") {
-      PREFS.ssSize = "normal"; useLayout(0); toast("Layout reset · Save settings to keep it");
-    } else if (r.mod) {
-      var place = Object.assign({}, LAYOUTS[0][2], PREFS.ssPlace || {}), order = orderOf();
-      if (action === "left" || action === "right") {
-        var i = PLACES.map(function (p) { return p[0]; }).indexOf(place[r.mod]);
-        place[r.mod] = PLACES[(i + (action === "left" ? PLACES.length - 1 : 1)) % PLACES.length][0];
-        PREFS.ssPlace = place; applyPrefs("ssPlace");
-      } else if (action === "ok") { ssItem = r.mod; custMode = "ssItem"; custRow = 0; }   // the item's own page
-    }
-  }
   function layoutPreview() {                        // the screensaver behind the list while the layout is edited
-    var on = custOpen && (custMode === "ssLayout" || custMode === "ssItem" || custMode === "ssPick" || custMode === "design" && DZ.tab === "saver"), was = document.body.classList.contains("laying");
+    var on = custOpen && (custMode === "ssLayout" || custMode === "ssPick" || custMode === "design" && DZ.tab === "saver"), was = document.body.classList.contains("laying");
     if (on && !was) { document.body.classList.add("laying", "ambient"); calKey = ""; renderCal(); feedsStart(); fitSaverSoon(); }
     else if (!on && was) { document.body.classList.remove("laying"); if (!ambient) { document.body.classList.remove("ambient"); feedsStop(); } }
   }
@@ -828,10 +764,8 @@
       return d.length ? d : [{ label: "Nothing downloaded", act: true, none: true }];
     }
     if (custMode === "ssStocks" || custMode === "ssCrypto") return pickRows(custMode);
-    if (custMode === "ssLayout") return layoutRows();
     if (custMode === "tasks") return taskRows();
     if (custMode === "uninstall") return uninstRows();
-    if (custMode === "ssItem") return itemRows();
     if (custMode === "ssNewsPick") return newsRows();
     if (custMode === "sleep") return sleepRows();
     if (custMode === "perms") return setupRows();
@@ -920,6 +854,8 @@
     homePickShow();
     bgGalShow();
     designShow();
+    seShow();
+    if (custMode === "ssLayout") { layoutPreview(); return; }                // edited on the screensaver itself
     if (custMode === "homeLayout" || custMode === "ssPick" || custMode === "bggal" || custMode === "design") return;   // the chooser / gallery / designer card replaces the list
     layoutPreview();
     taskWatch();
@@ -996,7 +932,7 @@
     if (VIS <= 3) drawRows(rows, start, VIS);
   }
   // Where Back goes from this page, shown small above its title ("Settings", or the folder it's in).
-  var CUST_PARENT = { ssItem: "Customize layout", sndres: "Find sounds online", snddo: "Find sounds online", livephone: "Live TV", livedel: "Live TV",
+  var CUST_PARENT = { sndres: "Find sounds online", snddo: "Find sounds online", livephone: "Live TV", livedel: "Live TV",
                       livehidden: "Live TV", notice: "Notifications", calphone: "Calendar", calnew: "Calendar", btdev: "Bluetooth devices" };
   function custParent() {
     if (dockEntry) return "";                             // opened from the bottom bar: Back closes it
@@ -1088,6 +1024,7 @@
     homePickShow();
     bgGalShow();
     designShow();                                          // the phone designer never outlives its screen
+    seShow();
     layoutPreview();
     taskWatch();
     endPreview();
@@ -1099,13 +1036,12 @@
   var reloadOnClose = false;
   function savePrefs() { if (custSnapshot && custSnapshot.tileAuto !== PREFS.tileAuto) reloadOnClose = true; save("prefs", PREFS); custSnapshot = JSON.parse(JSON.stringify(PREFS)); custDirty = false; toast(T("Settings saved")); }
   function backTo(key) {                               // back from a sub-list to the folder that holds its setting
-    if (key === "ssLayout") key = "ssEdit";               // the editor's row is "Customize layout" (Layout is the chooser)
+    if (key === "ssLayout") key = "ssEdit";               // the editor's row is "Edit on screen" (Layout is the chooser)
     if (key === "sleepres") { custMode = "sleep"; custRow = 0; return; }
     if (key === "evphone") { if (app && app.calPhoneStop) app.calPhoneStop(); EVPHONE = null; custMode = "events"; custRow = 0; return; }
     if (key === "calphone" || key === "calnew") { if (key === "calphone" && app && app.calPhoneStop) app.calPhoneStop(); CALPHONE = null; custMode = "cal"; custRow = 0; return; }
     if (key === "cardedit") { CARD = null; if (dockEntry) { closeCustom(); return; } custMode = "cards"; custRow = 0; return; }
     if (key === "cal") { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf("g:cal")); return; }
-    if (key === "ssItem") { custMode = "ssLayout"; custRow = Math.max(0, 2 + orderOf().indexOf(ssItem)); return; }
     if (key === "livephone" || key === "livedel" || key === "livehidden") { if (key === "livephone" && app && app.liveTvPhoneStop) app.liveTvPhoneStop(); LTPHONE = null; custMode = "livetv"; custRow = 0; return; }
     if (key === "livetv") { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf("g:livetv")); return; }
     if (key === "tasks") { custMode = "main"; custRow = Math.max(0, viewRows().map(function (r) { return r.key; }).indexOf("g:tasks")); return; }
@@ -1116,6 +1052,7 @@
   function custNav(action) {
     if (custMode === "homeLayout" || custMode === "ssPick") { homePickNav(action); return; }                         // undoes, then back to setup if from there
     if (custMode === "bggal") { bgGalNav(action); return; }
+    if (custMode === "ssLayout") { seNav(action); return; }
     if (custMode === "design") { if (action === "back") { backTo(DZ.from); renderCustom(); } return; }
     if (action === "back" && BGP.from && custMode === BGP.from && (custMode !== "bglive" || !vidGroup)) {   // a list the gallery opened: back to it
       BGP.from = ""; custMode = "bggal"; renderCustom(); return;
@@ -1459,14 +1396,10 @@
     } else if (custMode === "hidden") {
       var hr = rows[custRow];
       if (action === "ok" && hr.pkg) { save("hiddenTiles", hiddenTiles().filter(function (p) { return p !== hr.pkg; })); reloadOnClose = true; toast("It'll be back when you close Settings"); }
-    } else if (custMode === "ssLayout") {
-      layoutNav(action, rows);
     } else if (custMode === "tasks") {
       taskNav(action, rows);
     } else if (custMode === "uninstall") {
       uninstNav(action, rows);
-    } else if (custMode === "ssItem") {
-      itemNav(action, rows);
     } else if (custMode === "ssNewsPick") {
       newsNav(action, rows);
     } else if (custMode === "sleep" || custMode === "sleepres") {
@@ -1586,8 +1519,17 @@
   var BG_KEYS = ["bg", "bgPhoto", "vidClip", "bgMatch", "vidSound", "vidQuality", "vidKeep"];
   function keepBg() {
     BG_KEYS.forEach(liveSave);
-    custDirty = !!custSnapshot && JSON.stringify(PREFS) !== JSON.stringify(custSnapshot);
+    custDirty = prefsChanged();
   }
+  // Settings differ from when Settings opened? By value: key order and unset keys don't count (a setting kept at once
+  // and put back can come back in a different place, or as a removed key rather than an empty one).
+  function prefCanon(x) {
+    if (Array.isArray(x)) return "[" + x.map(prefCanon).join(",") + "]";
+    if (x && typeof x === "object") return "{" + Object.keys(x).filter(function (k) { return x[k] !== undefined; }).sort()
+      .map(function (k) { return JSON.stringify(k) + ":" + prefCanon(x[k]); }).join(",") + "}";
+    return JSON.stringify(x === undefined ? null : x);
+  }
+  function prefsChanged() { return !!custSnapshot && prefCanon(PREFS) !== prefCanon(custSnapshot); }
   function applyPrefs(key) {
     if (key !== null) custDirty = true;
     applyTheme();

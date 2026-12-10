@@ -12,7 +12,7 @@
     ssLayout: "Ready-made screensavers to try live, Offshore's own first, and the ones you've saved. Make your own and give it a name.",
     ssDesign: "Open a page on your phone that shows this screensaver. Drag each item where you want it, change its size, hide it or move it to another corner, and the TV follows as you go. Save it as one of your layouts.",
     homeDesign: "Open a page on your phone that shows this home screen. Drag the clock, the beach & scores row, the apps and the bar anywhere, change sizes, colours, font and glass, and the TV follows as you go. Save it as one of your layouts.",
-    ssEdit: "Put each item in a corner or the centre, change its size and order, or turn it off. Save it as a layout of your own from Layout.",
+    ssEdit: "Edit the screensaver right on the screen: pick an item with the arrows, then move it, change its size or hide it. Add hidden items back from the bar along the bottom. Save it as a layout of your own from Layout.",
     ssSize: "Larger text for watching from across the room.",
     homeClock: "The glass panel with the time, date and weather: top right, top left, or off for a cleaner photo.",
     homeInfo: "Which side the beach conditions and scores sit on. If the clock panel is on that side, they swap.",

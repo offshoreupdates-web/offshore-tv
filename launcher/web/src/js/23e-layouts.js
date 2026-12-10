@@ -124,7 +124,7 @@
   }
   function layKeep() {                                     // kept now, not undone by Discard
     LAY[HP.kind].keys.concat(HP.kind === "home" ? HL_EXTRA : []).forEach(liveSave);
-    custDirty = !!custSnapshot && JSON.stringify(PREFS) !== JSON.stringify(custSnapshot);
+    custDirty = prefsChanged();
   }
   function layLeave() {
     if (SU.away && SU.awayMode === "homeLayout") { suReturn(); return; }   // opened from setup: straight back there
@@ -152,7 +152,7 @@
     if (action === "down" && it.mine != null) { HP.sub = 0; homePickDraw(); return; }
     if (action === "back") {                               // what was there before
       layApply(HP.kind, HP.snap, null);
-      custDirty = !!custSnapshot && JSON.stringify(PREFS) !== JSON.stringify(custSnapshot);
+      custDirty = prefsChanged();
       layLeave(); return;
     }
     if (action !== "ok") return;
