@@ -105,3 +105,6 @@
   .focus-accent .se-chip.on, .focus-accent .se-pr.on { background: var(--accent); color: #fff; }
   .light .se-chip.on, .light .se-pr.on { background: #1c1c1e; color: #fff; }
   .se-pr.note { height: auto; padding: 8px 16px 4px; font-size: 20px; opacity: .7; white-space: normal; }
+  /* The bar and menu stay readable over anything, blur or not (the TV's lighter glass setting has no blur). */
+  #ssEd .se-bar, #ssEd .se-pop { background: rgba(24,26,32,.9); }            /* by id: over the live-video glass too */
+  .light #ssEd .se-bar, .light #ssEd .se-pop { background: rgba(250,250,252,.94); }
