@@ -229,8 +229,12 @@
     document.getElementById("wText").textContent = T(ic[1]);
     document.getElementById("weather").classList.add("on");
     document.getElementById("wMore").textContent = w.next ? T(w.next) : "";   // the clock panel's week strip already has the highs
-    document.getElementById("mWx").innerHTML = ic[0] + "<span>" + Math.round(w.temp) + "°  " + T(ic[1]) + "</span>";
-    document.getElementById("mWxMore").textContent = more.join("  ·  ");     // one line on the screensaver
+    // The screensaver: a large temperature beside the symbol, the sky under it; then the day's high and low and what's
+    // coming, as separate facts rather than one run-on line.
+    document.getElementById("mWx").innerHTML = ic[0] + '<span class="mwt"><b>' + Math.round(w.temp) + '°</b><span class="mwc">' + esc(T(ic[1])) + "</span></span>";
+    var mm = document.getElementById("mWxMore");
+    mm.innerHTML = (w.hi != null ? '<span class="mhl">' + (w.hlLabel ? esc(T("Tomorrow")) + " " : "") + "<i>H</i> " + Math.round(w.hi) + "°  <i>L</i> " + Math.round(w.lo) + "°</span>" : "") +
+      (w.next ? '<span class="mnx">' + esc(T(w.next)) + "</span>" : "");
     BEACH.day = w.day;
     renderBeach();
     renderFresh();
@@ -324,10 +328,13 @@
     if (!o) return;
     var n = o.now, deg = "°", detail = n.why === "muggy" && n.dew != null ? T("muggy") + ", " + T("dew point") + " " + Math.round(units() === "celsius" ? (n.dew - 32) * 5 / 9 : n.dew) + deg
       : n.why === "windy" ? T("windy") + ", " + n.wind + " mph" : n.why ? T(n.why) : "";
-    var line = T("Walk or run") + ": " + T(outdoorWord(n.score)) + (detail ? " · " + detail : "");
-    if (o.best !== n && outdoorWord(o.best.score) !== outdoorWord(n.score))
-      line += " · " + T("better at") + " " + new Date(o.best.t).toLocaleTimeString(locale(), tzOpts({ hour: "numeric" })) + " (" + T(outdoorWord(o.best.score)).toLowerCase() + ")";
-    el.textContent = line;
+    // A verdict in its colour with a short meter of the score, then why, and a better hour if there is one.
+    var word = outdoorWord(n.score), pct = Math.max(6, Math.min(100, Math.round(n.score))), why = detail ? [detail] : [];
+    if (o.best !== n && outdoorWord(o.best.score) !== word)
+      why.push(T("better at") + " " + new Date(o.best.t).toLocaleTimeString(locale(), tzOpts({ hour: "numeric" })) + " (" + T(outdoorWord(o.best.score)).toLowerCase() + ")");
+    el.className = "msc mout o-" + word.toLowerCase();
+    el.innerHTML = '<div class="mo-top"><span class="mo-k">' + esc(T("Walk or run")) + '</span><span class="mo-v">' + esc(T(word)) + "</span>" +
+      '<span class="mo-bar"><i style="width:' + pct + '%"></i></span></div>' + (why.length ? '<div class="mo-why">' + esc(why.join("  ·  ")) + "</div>" : "");
   }
 
   // The week ahead (OK on the weather glass): the National Weather Service's 7-day forecast, day and night periods paired

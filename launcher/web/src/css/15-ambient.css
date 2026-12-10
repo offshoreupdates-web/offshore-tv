@@ -401,3 +401,31 @@
   .ss-mirror .mz { translate: var(--ss-dx, 0px) var(--ss-dy, 0px); transition: opacity 1.8s var(--ease), visibility 0s linear 1.8s, translate 12s ease-in-out; }
   .ss-mirror.ambient .mz { transition: opacity 1.8s var(--ease), visibility 0s linear 0s, translate 12s ease-in-out; }
   .ss-mirror.laying .mz { translate: 0px 0px; }             /* previewed or edited: exactly where it sits */
+
+  /* Weather on the screensaver: a large temperature beside its symbol, the sky beneath, then the high and low and
+     what's coming as two quiet facts. */
+  .mwx { align-items: center; gap: 22px; margin-top: 18px; }
+  .mwx svg, .ss-mirror .mwx svg { width: 78px; height: 78px; stroke-width: 1.2; flex: none; }
+  .mwt { display: flex; flex-direction: column; line-height: 1; }
+  .mwt b { font-size: 84px; font-weight: 200; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+  .mwc { font-size: 30px; font-weight: 300; color: rgba(255,255,255,.88); margin-top: 6px; }
+  .mz.tr .mwx, .mz.br .mwx { flex-direction: row-reverse; justify-content: flex-start; }   /* reversed: flex-start is the right edge */
+  .mz.tr .mwt, .mz.br .mwt { align-items: flex-end; }
+  .mz.c .mwt { align-items: flex-start; }
+  #mWxMore { display: flex; flex-wrap: wrap; gap: 6px 26px; white-space: normal; font-size: 27px; margin-top: 14px; }
+  .mz.tr #mWxMore, .mz.br #mWxMore { justify-content: flex-end; }
+  .mz.c #mWxMore { justify-content: center; }
+  .mhl { color: #fff; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .mhl i { font-style: normal; font-size: .72em; font-weight: 600; letter-spacing: 1px; color: rgba(255,255,255,.6); margin-right: 2px; }
+  .mnx { color: rgba(255,255,255,.8); }
+  /* Walk or run: the verdict in its colour, a short meter of the score, then why. */
+  .mout { white-space: normal; }
+  .mo-top { display: flex; align-items: center; gap: 14px; }
+  .mz.tr .mo-top, .mz.br .mo-top { justify-content: flex-end; }
+  .mz.c .mo-top { justify-content: center; }
+  .mo-k { font-size: 18px; font-weight: 600; letter-spacing: 2.4px; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  .mo-v { font-size: 30px; font-weight: 500; color: var(--o, #fff); }
+  .mo-bar { width: 120px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); }
+  .mo-bar i { display: block; height: 100%; border-radius: 3px; background: var(--o, #fff); box-shadow: 0 0 12px var(--o, transparent); }
+  .mo-why { font-size: 24px; color: rgba(255,255,255,.75); margin-top: 6px; line-height: 1.3; }
+  .o-great { --o: #30d158; } .o-good { --o: #66d4cf; } .o-fair { --o: #ffd60a; } .o-tough { --o: #ff6961; }
