@@ -321,6 +321,7 @@
     var best = hours.slice(1).reduce(function (a, b) { return b.score > a.score + 5 ? b : a; }, hours[0]);
     return { now: hours[0], best: best };
   }
+  var WALKER = '<svg class="mo-i" viewBox="0 0 24 24"><circle cx="13.5" cy="4" r="2"/><path d="M9 21l2.5-6.5M11.5 14.5l3 2.5v4.5M11.5 14.5l1.2-5.7M12.7 8.8l-3.7 1.7-1.5 3.5M12.7 8.8l2 3.2 3 1"/></svg>';
   function outdoorWord(s) { return s >= 75 ? "Great" : s >= 55 ? "Good" : s >= 35 ? "Fair" : "Tough"; }
   function renderOutdoor() {
     var el = document.getElementById("mOut"), o = OUTDOOR;
@@ -328,13 +329,14 @@
     if (!o) return;
     var n = o.now, deg = "°", detail = n.why === "muggy" && n.dew != null ? T("muggy") + ", " + T("dew point") + " " + Math.round(units() === "celsius" ? (n.dew - 32) * 5 / 9 : n.dew) + deg
       : n.why === "windy" ? T("windy") + ", " + n.wind + " mph" : n.why ? T(n.why) : "";
-    // A verdict in its colour with a short meter of the score, then why, and a better hour if there is one.
-    var word = outdoorWord(n.score), pct = Math.max(6, Math.min(100, Math.round(n.score))), why = detail ? [detail] : [];
+    // One plain sentence: a walking figure and the verdict in its colour, "Great for a walk or run"; then, quieter, why
+    // and a better hour if there is one.
+    var word = outdoorWord(n.score), why = detail ? [detail.charAt(0).toUpperCase() + detail.slice(1)] : [];
     if (o.best !== n && outdoorWord(o.best.score) !== word)
-      why.push(T("better at") + " " + new Date(o.best.t).toLocaleTimeString(locale(), tzOpts({ hour: "numeric" })) + " (" + T(outdoorWord(o.best.score)).toLowerCase() + ")");
+      why.push(T("Better at") + " " + new Date(o.best.t).toLocaleTimeString(locale(), tzOpts({ hour: "numeric" })));
     el.className = "msc mout o-" + word.toLowerCase();
-    el.innerHTML = '<div class="mo-top"><span class="mo-k">' + esc(T("Walk or run")) + '</span><span class="mo-v">' + esc(T(word)) + "</span>" +
-      '<span class="mo-bar"><i style="width:' + pct + '%"></i></span></div>' + (why.length ? '<div class="mo-why">' + esc(why.join("  ·  ")) + "</div>" : "");
+    el.innerHTML = '<div class="mo-top">' + WALKER + '<span><b>' + esc(T(word)) + "</b> " + esc(T("for a walk or run")) + "</span></div>" +
+      (why.length ? '<div class="mo-why">' + esc(why.join("  ·  ")) + "</div>" : "");
   }
 
   // The week ahead (OK on the weather glass): the National Weather Service's 7-day forecast, day and night periods paired
