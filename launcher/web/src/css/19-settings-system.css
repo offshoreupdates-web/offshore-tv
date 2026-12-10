@@ -108,3 +108,6 @@
   /* The bar and menu stay readable over anything, blur or not (the TV's lighter glass setting has no blur). */
   #ssEd .se-bar, #ssEd .se-pop { background: rgba(24,26,32,.9); }            /* by id: over the live-video glass too */
   .light #ssEd .se-bar, .light #ssEd .se-pop { background: rgba(250,250,252,.94); }
+
+  /* Settings › Screensaver › Show it now: Settings steps aside until any key. */
+  body.ss-now #cust, body.ss-now .hint, body.ss-now #pills { visibility: hidden; opacity: 0; }

@@ -285,6 +285,8 @@
   ];
   var NEWS_HOSTS = NEWS_SRC.map(function (s) { return (s[3].match(/^https:\/\/([^\/]+)\//) || [])[1]; }).filter(Boolean).concat(["news.google.com"]);
   var NEWS_DEFAULT = ["local", "npr", "bbcworld", "wh", "war", "fbi", "cisa", "kev", "hibp", "krebs", "bleeping", "ars", "verge"];
+  // News on the screensaver at all? (Settings › Screensaver › What it shows › News.) Off, nothing is fetched.
+  function newsShown() { return PREFS.ssNews !== "off" && placeOf("news") !== "off"; }
   function newsOn() {
     if (Array.isArray(PREFS.newsSrc) && !PREFS.newsSrc262) {   // exploited CVEs and data breaches came later: on for everyone once
       PREFS.newsSrc = PREFS.newsSrc.concat(["kev", "hibp"].filter(function (k) { return PREFS.newsSrc.indexOf(k) < 0; }));
@@ -383,7 +385,7 @@
   }
   function renderNews(now) {
     var box = document.getElementById("mNews"), n = NEWS[newsIdx % Math.max(1, NEWS.length)];
-    box.classList.toggle("on", PREFS.ssNews !== "off" && !!n);
+    box.classList.toggle("on", newsShown() && !!n);
     if (!n) return;
     function put() {
       box.querySelector(".src").textContent = (n.tag ? T(n.tag) + " · " : "") + n.src + (n.t ? " · " + ago(n.t) : "");
@@ -423,11 +425,11 @@
     var wantMkt = (PREFS.crypto || []).length + (PREFS.stocks || []).length > 0;
     if (!wantMkt) { MARKETS = []; renderMarkets(); }
     if (wantMkt && Date.now() - mktAt > 5 * 60000) loadMarkets(); else renderMarkets();
-    if (PREFS.ssNews === "off") { NEWS = []; renderNews(true); }
+    if (!newsShown()) { NEWS = []; newsAt = 0; renderNews(true); }   // back on (switch, editor, layout): headlines at once
     else if (Date.now() - newsAt > 15 * 60000) loadNews(); else renderNews(true);
     feedTimer = setInterval(function () {
       if (wantMkt && Date.now() - mktAt > 5 * 60000) loadMarkets();
-      if (PREFS.ssNews !== "off" && Date.now() - newsAt > 15 * 60000) loadNews();
+      if (newsShown() && Date.now() - newsAt > 15 * 60000) loadNews();
       if (NEWS.length > 1) { newsIdx++; renderNews(false); }
       if (MARKETS.length > 5) { mktPage++; renderMarkets(); }
     }, 20000);
@@ -488,6 +490,13 @@
   // would meet the one above or below it (or run off the screen) shrinks a step at a time, down to 70 %, the fuller
   // one first. Re-run when the layout, the markets or the week change.
   var saverFitTimer = 0;
+  // Screen care: while the screensaver shows, its corners drift a few pixels every three minutes (the CSS moves them
+  // over 12 seconds, too slowly to notice), so nothing sits on the same pixels all night. Still while it's edited.
+  setInterval(function () {
+    var on = document.body.classList.contains("ambient") && !document.body.classList.contains("laying"), b = document.body.style;
+    b.setProperty("--ss-dx", on ? Math.round(Math.random() * 28 - 14) + "px" : "0px");
+    b.setProperty("--ss-dy", on ? Math.round(Math.random() * 20 - 10) + "px" : "0px");
+  }, 180000);
   function fitSaverSoon() { clearTimeout(saverFitTimer); saverFitTimer = setTimeout(fitSaver, 80); }
   function fitSaver() {
     if (PREFS.ssStyle === "photo" || !document.body.classList.contains("ambient") || document.hidden) return;   // fitted when it shows

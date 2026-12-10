@@ -370,3 +370,34 @@
   @keyframes bgDriftOut { from { transform: scale(1.07) translate3d(1.2%,.6%,0); } to { transform: scale(1) translate3d(0,0,0); } }
   .ambient:not(.calm):not(.lite):not(.live-bg) #bgA.on { animation: bgDriftIn 50s cubic-bezier(.25,.1,.25,1) both; will-change: opacity, transform; }
   .ambient:not(.calm):not(.lite):not(.live-bg) #bgB.on { animation: bgDriftOut 50s cubic-bezier(.25,.1,.25,1) both; will-change: opacity, transform; }
+
+  /* ---- Smart mirror, refreshed -------------------------------------------------------------------------------------
+     Shade where the words are: a soft pool of dark in each corner (and lightly behind the centre) instead of bands down
+     the sides, so the photo or video stays bright through the middle. */
+  #ssDim { background:
+      radial-gradient(ellipse 62% 58% at 0% 0%, rgba(0,0,0,.62), rgba(0,0,0,.28) 45%, rgba(0,0,0,0) 72%),
+      radial-gradient(ellipse 58% 58% at 100% 0%, rgba(0,0,0,.56), rgba(0,0,0,.24) 45%, rgba(0,0,0,0) 72%),
+      radial-gradient(ellipse 58% 52% at 0% 100%, rgba(0,0,0,.56), rgba(0,0,0,.22) 45%, rgba(0,0,0,0) 72%),
+      radial-gradient(ellipse 62% 52% at 100% 100%, rgba(0,0,0,.58), rgba(0,0,0,.24) 45%, rgba(0,0,0,0) 72%),
+      radial-gradient(ellipse 34% 26% at 50% 50%, rgba(0,0,0,.22), rgba(0,0,0,0) 80%),
+      rgba(0,0,0,.14); }
+  /* One type system: a light, large clock with even-width digits; quiet small-caps headings; a soft two-layer shadow
+     that reads over anything without looking like an outline. */
+  .mz { text-shadow: 0 1px 2px rgba(0,0,0,.32), 0 4px 30px rgba(0,0,0,.42); }
+  .ss-mirror .mtime { font-size: 176px; font-weight: 200; letter-spacing: -4px; line-height: .96; font-variant-numeric: tabular-nums; }
+  .ss-mirror .mdate { font-weight: 300; letter-spacing: .2px; color: rgba(255,255,255,.9); }
+  .ss-mirror .mwx { font-weight: 300; }
+  .mz .mh, .mz #mScores .mh, .mz .magenda .mh, .mz .mmkt .mh, .mz .mnews .src { font-size: 18px; font-weight: 600; letter-spacing: 2.4px; color: rgba(255,255,255,.7); }
+  .mz .mgreet { font-weight: 200; letter-spacing: .4px; color: rgba(255,255,255,.88); }
+  .mz .mmkt, .mz .mcal, .mz #mScores, .mz .magenda { font-variant-numeric: tabular-nums; }
+  /* Arriving: each corner fades in and settles, one after another. */
+  .ss-mirror.ambient:not(.calm):not(.laying) .mz { animation: mzIn 1.5s cubic-bezier(.2,.7,.2,1) both; }
+  .ss-mirror.ambient:not(.calm):not(.laying) .mz.tr { animation-delay: .15s; }
+  .ss-mirror.ambient:not(.calm):not(.laying) .mz.c { animation-delay: .35s; }
+  .ss-mirror.ambient:not(.calm):not(.laying) .mz.bl { animation-delay: .5s; }
+  .ss-mirror.ambient:not(.calm):not(.laying) .mz.br { animation-delay: .65s; }
+  @keyframes mzIn { from { opacity: 0; scale: .985; filter: blur(6px); } to { opacity: 1; scale: 1; filter: none; } }
+  /* Screen care: every few minutes everything drifts a few pixels (ssDrift), too slowly to notice. */
+  .ss-mirror .mz { translate: var(--ss-dx, 0px) var(--ss-dy, 0px); transition: opacity 1.8s var(--ease), visibility 0s linear 1.8s, translate 12s ease-in-out; }
+  .ss-mirror.ambient .mz { transition: opacity 1.8s var(--ease), visibility 0s linear 0s, translate 12s ease-in-out; }
+  .ss-mirror.laying .mz { translate: 0px 0px; }             /* previewed or edited: exactly where it sits */

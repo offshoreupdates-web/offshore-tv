@@ -10,11 +10,12 @@
   var PREF_ROWS = [
     { key: "ambient", label: "Start after", opts: [[300, "5 minutes"], [900, "15 minutes"], [1800, "30 minutes"], [0, "Off"]] },
     { key: "ssStyle", label: "Style", opts: [["mirror", "Smart mirror"], ["photo", "Over the photo"]] },
-    { key: "ssCal", label: "Week calendar", opts: [["wx", "With weather"], ["days", "Days only"], ["off", "Off"]] },
+    { key: "ssCal", label: "Week ahead style", opts: [["wx", "With weather"], ["days", "Days only"], ["off", "Off"]] },
     { key: "ssNews", label: "News", opts: [["both", "On"], ["off", "Off"]] },
     { key: "ssNewsPick", label: "News topics & sources", link: "ssNewsPick" },
     { key: "ssStocks", label: "Stocks", link: "ssStocks" },
     { key: "ssCrypto", label: "Crypto", link: "ssCrypto" },
+    { key: "ssNow", label: "Show it now", live: true },
     { key: "ssLayout", label: "Layout", link: "ssPick" },
     { key: "ssEdit", label: "Edit on screen", link: "ssLayout" },
     { key: "ssDesign", label: "Design on your phone", link: "design" },
@@ -138,6 +139,11 @@
     if (!(k in PREF_DEFAULTS) || PREF_DEFAULTS[k] == null || typeof savedPrefs[k] === typeof PREF_DEFAULTS[k] && Array.isArray(savedPrefs[k]) === Array.isArray(PREF_DEFAULTS[k])) PREFS[k] = savedPrefs[k];
   });
   if (PREFS.sports === "on") PREFS.sports = "mine";        // older builds saved "on"
+  // News off used to be its own setting; it's the News switch under What it shows now (its place "off").
+  if (PREFS.ssNews === "off") {
+    PREFS.ssPlace = Object.assign({}, PREFS.ssPlace || {}, { news: "off" }); PREFS.ssNews = "both";
+    var migrated = load("prefs") || {}; migrated.ssNews = "both"; migrated.ssPlace = PREFS.ssPlace; save("prefs", migrated);   // once
+  }
   // Live video quality is one setting now (1080p, or 4K): the old "auto" and the separate YouTube quality fold into it.
   if (PREFS.ytQuality === "4k" || PREFS.vidQuality === "4k") PREFS.vidQuality = "4k"; else PREFS.vidQuality = "1080";
   delete PREFS.ytQuality;

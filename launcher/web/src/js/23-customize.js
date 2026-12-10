@@ -1,8 +1,11 @@
   // Settings is a short list of folders, each holding a few settings; Restore defaults
   // and Save settings stay at the bottom of the first list.
+  // Settings › Screensaver › What it shows: one switch per item (its corner is set in Edit on screen). The ids are
+  // the screensaver's MODULES (24a-screensaver.js), listed here because this file loads first.
+  var SS_SWITCHES = ["clock", "weather", "outdoor", "teams", "music", "week", "markets", "news", "agenda", "beach", "greeting"].map(function (id) { return "ssm:" + id; });
   var GROUPS = [
     { id: "look", label: "Appearance", keys: ["theme", "font", "accent", "glass", "tint", "focusStyle", "focusFx", "tileShape", "tileDim", "motion", "lite", "wxFx", "npFull", "bg", "speed"] },
-    { id: "saver", label: "Screensaver", keys: ["ambient", "ssStyle", "ssLayout", "ssEdit", "ssDesign", "ssSize", "ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"] },
+    { id: "saver", label: "Screensaver", keys: ["ssNow", "ambient", "ssStyle", "ssLayout", "ssSize", "ssEdit", "ssDesign"].concat(SS_SWITCHES, ["ssCal", "ssNewsPick", "ssStocks", "ssCrypto"]) },
     { id: "info", label: "Home screen", keys: ["homeLayout", "homeDesign", "g:kw", "cards", "homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "homeSun", "homeUv", "trackStyle", "beach", "homeInfo", "homeInfoSize", "homeHero", "homeBar", "homeHint", "edges", "tileAuto", "tileOrder", "hiddenTiles"] },
     // Keep watching and the apps that feed it, together in one folder inside Home screen. In use order, not A to Z.
     { id: "kw", label: "Keep watching", parent: "info", keys: ["kw", "kwWhere", "plex", "foxRead"], fixed: true },
@@ -25,7 +28,12 @@
   var clipSet = "";                                       // the live set whose clips Backgrounds › Live video › a set shows
   var ytAdd = null;                                    // Live video › YouTube › one video: {v, st, len, snd} while it's set up
   var ytQ = "", ytRes = null, ytErr = "";               // Live video › YouTube: the search, its results (null while searching)
-  function rowOf(key) { return PREF_ROWS.filter(function (r) { return r.key === key; })[0]; }
+  function rowOf(key) {
+    if (typeof key === "string" && key.indexOf("ssm:") === 0) return { key: key, live: true, adj: true,   // MODULES is set later in start-up (24a); the A-Z sort runs before it
+      label: (typeof MODULES !== "undefined" && MODULES.filter(function (m) { return "ssm:" + m[0] === key; })[0] || [0, key])[1] };
+    return rowOfPref(key);
+  }
+  function rowOfPref(key) { return PREF_ROWS.filter(function (r) { return r.key === key; })[0]; }
   // Folders A to Z, and the settings in each folder A to Z, sorted here so new ones always land in order.
   // Related rows are named to sit together ("Check for updates", "Check how often", "Check now", "Check time").
   (function () {
@@ -41,7 +49,7 @@
     info: [["Layout", ["homeLayout", "homeDesign", "homeHero", "homeBar", "homeHint", "edges"]],
            ["Clock & weather", ["homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "homeSun", "homeUv"]],
            ["Beach & scores", ["homeInfo", "homeInfoSize", "beach", "trackStyle"]], ["Apps", ["g:kw", "cards", "tileAuto", "tileOrder", "hiddenTiles"]]],
-    saver: [["When", ["ambient", "ssStyle"]], ["Layout", ["ssLayout", "ssEdit", "ssDesign", "ssSize"]], ["What it shows", ["ssCal", "ssNews", "ssNewsPick", "ssStocks", "ssCrypto"]]],
+    saver: [["", ["ssNow", "ambient"]], ["Look", ["ssStyle", "ssLayout", "ssSize"]], ["Arrange", ["ssEdit", "ssDesign"]], ["What it shows", SS_SWITCHES], ["Details", ["ssCal", "ssNewsPick", "ssStocks", "ssCrypto"]]],
     notif: [["Alerts", ["alertsOn", "alertSound", "webhook"]], ["Pop-ups", ["gameNotices", "lottoNotices", "updNotices", "notifPos", "pauseN"]]],
     media: [["Music", ["music", "artLookup", "soundOut"]], ["Sounds", ["sounds", "notifySound", "sleep", "soundFind", "soundMine"]]],
     sport: [["Sports", ["sports", "leagues", "teams", "liveCycle"]], ["Lottery & events", ["lottoGames", "events"]]],
@@ -66,7 +74,7 @@
       var one = function (k) { return k.indexOf("g:") === 0 ? folderRow(k) : rowOf(k); };
       if (!g.sections) return g.keys.map(one);
       var rows = [];
-      g.sections.forEach(function (s) { rows.push({ head: true, label: s[0] }); s[1].forEach(function (k) { rows.push(one(k)); }); });
+      g.sections.forEach(function (s) { if (s[0]) rows.push({ head: true, label: s[0] }); s[1].forEach(function (k) { rows.push(one(k)); }); });
       return rows;
     }
     // The first list: folders in five plain sections, so there's less to take in at once.
@@ -101,6 +109,8 @@
   }
   function adbState() { try { return app && app.adbGet ? JSON.parse(app.adbGet()) : null; } catch (e) { return null; } }
   function liveValue(key) {
+    if (key === "ssNow") return "Full screen";
+    if (key.indexOf("ssm:") === 0) { var pl = placeOf(key.slice(4)); return pl === "off" ? "Off" : "On · " + (PLACES.filter(function (p) { return p[0] === pl; })[0] || [0, ""])[1]; }
     if (/^(upd|ver)/.test(key)) return updateValue(key);
     if (key === "pauseN") return isPaused() ? pauseLabel() : "Off";
     if (key === "soundFind") return "Search  ›";
@@ -125,6 +135,16 @@
     return "";
   }
   function liveNav(key, action) {
+    if (key === "ssNow") { if (action === "ok") { custMode = "ssNow"; renderCustom(); } return; }
+    if (key.indexOf("ssm:") === 0) {                       // on or off, kept at once (like Edit on screen)
+      var id = key.slice(4), place = Object.assign({}, LAYOUTS[0][2], PREFS.ssPlace || {});
+      var turnOn = action === "right" || action === "ok" && place[id] === "off";
+      if (turnOn === (place[id] !== "off")) return;           // already that way
+      place[id] = !turnOn ? "off" : LAYOUTS[0][2][id] !== "off" ? LAYOUTS[0][2][id] : "c";
+      PREFS.ssPlace = place; applyPrefs("ssPlace"); liveSave("ssPlace"); custDirty = prefsChanged();
+      if (id === "news") feedsStart();                       // headlines now (or none)
+      return;
+    }
     if (key === "updNow" && action === "ok") { toast("Checking official sources…"); checkUpdates(true); return; }
     if (key === "updOffshore" && action === "ok") {          // install what's ready, else check now
       var us = updOffshoreState();
@@ -523,7 +543,7 @@
   function modTune(id) { var t = (PREFS.ssMod || {})[id] || {}; return { size: t.size || 1, dx: t.dx || 0, dy: t.dy || 0 }; }
   function setTune(id, t) { PREFS.ssMod = Object.assign({}, PREFS.ssMod || {}); PREFS.ssMod[id] = t; applyPrefs("ssMod"); }
   function layoutPreview() {                        // the screensaver behind the list while the layout is edited
-    var on = custOpen && (custMode === "ssLayout" || custMode === "ssPick" || custMode === "design" && DZ.tab === "saver"), was = document.body.classList.contains("laying");
+    var on = custOpen && (custMode === "ssLayout" || custMode === "ssPick" || custMode === "g:saver" || custMode === "ssNow" || custMode === "design" && DZ.tab === "saver"), was = document.body.classList.contains("laying");
     if (on && !was) { document.body.classList.add("laying", "ambient"); calKey = ""; renderCal(); feedsStart(); fitSaverSoon(); }
     else if (!on && was) { document.body.classList.remove("laying"); if (!ambient) { document.body.classList.remove("ambient"); feedsStop(); } }
   }
@@ -855,7 +875,8 @@
     bgGalShow();
     designShow();
     seShow();
-    if (custMode === "ssLayout") { layoutPreview(); return; }                // edited on the screensaver itself
+    document.body.classList.toggle("ss-now", custOpen && custMode === "ssNow");
+    if (custMode === "ssLayout" || custMode === "ssNow") { layoutPreview(); return; }   // the screensaver itself, edited or just shown
     if (custMode === "homeLayout" || custMode === "ssPick" || custMode === "bggal" || custMode === "design") return;   // the chooser / gallery / designer card replaces the list
     layoutPreview();
     taskWatch();
@@ -1025,6 +1046,7 @@
     bgGalShow();
     designShow();                                          // the phone designer never outlives its screen
     seShow();
+    document.body.classList.remove("ss-now");
     layoutPreview();
     taskWatch();
     endPreview();
@@ -1053,6 +1075,7 @@
     if (custMode === "homeLayout" || custMode === "ssPick") { homePickNav(action); return; }                         // undoes, then back to setup if from there
     if (custMode === "bggal") { bgGalNav(action); return; }
     if (custMode === "ssLayout") { seNav(action); return; }
+    if (custMode === "ssNow") { custMode = "g:saver"; custRow = rowIndex("ssNow"); renderCustom(); return; }   // any key: back to Settings
     if (custMode === "design") { if (action === "back") { backTo(DZ.from); renderCustom(); } return; }
     if (action === "back" && BGP.from && custMode === BGP.from && (custMode !== "bglive" || !vidGroup)) {   // a list the gallery opened: back to it
       BGP.from = ""; custMode = "bggal"; renderCustom(); return;

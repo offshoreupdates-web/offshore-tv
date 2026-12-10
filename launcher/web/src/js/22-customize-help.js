@@ -12,6 +12,7 @@
     ssLayout: "Ready-made screensavers to try live, Offshore's own first, and the ones you've saved. Make your own and give it a name.",
     ssDesign: "Open a page on your phone that shows this screensaver. Drag each item where you want it, change its size, hide it or move it to another corner, and the TV follows as you go. Save it as one of your layouts.",
     homeDesign: "Open a page on your phone that shows this home screen. Drag the clock, the beach & scores row, the apps and the bar anywhere, change sizes, colours, font and glass, and the TV follows as you go. Save it as one of your layouts.",
+    ssNow: "See the screensaver full screen right now, as it will look. Press any button to come back here.",
     ssEdit: "Edit the screensaver right on the screen: pick an item with the arrows, then move it, change its size or hide it. Add hidden items back from the bar along the bottom. Save it as a layout of your own from Layout.",
     ssSize: "Larger text for watching from across the room.",
     homeClock: "The glass panel with the time, date and weather: top right, top left, or off for a cleaner photo.",
@@ -126,6 +127,10 @@
     reset: "Back to the original settings. Save settings keeps them.",
     save: "Keep your changes."
   };
+  // Settings › Screensaver › What it shows: the same words for every item switch.
+  ["clock", "weather", "outdoor", "teams", "music", "week", "markets", "news", "agenda", "beach", "greeting"].forEach(function (id) {
+    HELP["ssm:" + id] = "Show this on the screensaver, or not. Choose its corner, size and order in Edit on screen.";
+  });
   // Folder icons, iOS Settings style: our own symbols on a coloured tile.
   var GICON = {
     look: ["#5e5ce6", '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.6-9-7.6z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>'],
