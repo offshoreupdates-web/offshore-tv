@@ -442,3 +442,20 @@
   /* A team's notice: its logo on its colour in place of the bell (banner and history). */
   .nr .dot.logo { overflow: hidden; font-size: 13px; font-weight: 700; color: #fff; }
   .nr .dot.logo img { width: 72%; height: 72%; border-radius: 0; object-fit: contain; flex: none; }
+
+  /* A score notice: a small scoreboard. */
+  .ngame { align-items: center; }
+  .ngame .gm { flex: 1; min-width: 0; text-align: center; }
+  .ngame .gk { font-size: 15px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  .ngame .gk.up { color: #30d158; }
+  .ngame .gs { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 6px 0 4px; }
+  .ngame .gt { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+  .ngame .gt b { font-size: 24px; font-weight: 600; letter-spacing: .5px; }
+  .ngame .gt i { font-style: normal; font-size: 34px; font-weight: 600; min-width: 28px; text-align: center; }
+  .ngame .gt.dim { opacity: .55; }
+  .ngame .gd { font-size: 26px; color: rgba(255,255,255,.45); }
+  .ngame .gl { width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
+    font-size: 12px; font-weight: 700; color: #fff; flex: none; }
+  .ngame .gl img { width: 74%; height: 74%; object-fit: contain; border-radius: 0; }
+  .ngame .gf { font-size: 17px; color: rgba(255,255,255,.6); }
+  .light .ngame .gk, .light .ngame .gf, .light .ngame .gd { color: rgba(0,0,0,.55); }

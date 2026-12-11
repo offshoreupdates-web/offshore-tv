@@ -329,13 +329,22 @@
       if (g.kind === "card" || g.state !== "in") return;
       var a = +g.away.score || 0, h = +g.home.score || 0, was = lastScore[g.id];
       seen[g.id] = true;
+      var hoops = /^basketball\//.test(g.league.path || "");
+      if (was && hoops && (g.period || 0) > (was.p || 0) && was.p) {   // basketball: the score at the end of each quarter or half
+        was.p = g.period;
+        if (g.away.fav || g.home.fav) scoreAlert(g, "", "period");
+      }
       if (was && (a > was.a || h > was.h)) {
         var upA = a > (was.ma || was.a), upH = h > (was.mh || was.h);   // above the most seen: a correction back up isn't news
-        lastScore[g.id] = { a: a, h: h, at: now, by: a > was.a ? "away" : "home", ma: Math.max(a, was.ma || was.a), mh: Math.max(h, was.mh || was.h) };
-        if (upA && g.away.fav) scoreAlert(g, "away");
-        else if (upH && g.home.fav) scoreAlert(g, "home");
+        var leadWas = was.a - was.h;
+        lastScore[g.id] = { a: a, h: h, at: now, by: a > was.a ? "away" : "home", ma: Math.max(a, was.ma || was.a), mh: Math.max(h, was.mh || was.h), p: g.period || was.p || 0 };
+        if (hoops) {                                     // basketball scores every minute: only when your team takes the lead
+          if (upA && g.away.fav && a > h && leadWas <= 0) scoreAlert(g, "away", "lead");
+          else if (upH && g.home.fav && h > a && leadWas >= 0) scoreAlert(g, "home", "lead");
+        } else if (upA && g.away.fav) scoreAlert(g, "away", "score");
+        else if (upH && g.home.fav) scoreAlert(g, "home", "score");
       }
-      else if (!was) lastScore[g.id] = { a: a, h: h, at: 0 };
+      else if (!was) lastScore[g.id] = { a: a, h: h, at: 0, p: g.period || 0 };
       else { was.a = a; was.h = h; }
       g.scoredAt = lastScore[g.id].at; g.scoredBy = lastScore[g.id].by;
     });
@@ -344,28 +353,51 @@
   // Your team's moments: it scores, its game starts, its game ends. On the home screen (or screensaver) as a quiet notice;
   // while an app is on screen, as a small card in a corner that never takes the remote and makes no sound (Home.scoreCard,
   // GuestService.showScore). Settings > Notifications > When your team scores / Game start and final.
-  function scoreAlert(g, by) {
+  function scoreAlert(g, by, kind) {
     if (scoresFirst || PREFS.scoreAlerts === "off") return;
-    sportAlert(g, "score", by);
+    sportAlert(g, kind || "score", by || null);
+  }
+  // A logo the TV can draw over an app: MLB's and the NHL's own are SVG, so their teams use ESPN's pictures (the same
+  // logos); ESPN writes a few teams' letters differently.
+  var ESPN_ABBR = { "mlb:AZ": "ari", "nhl:TBL": "tb", "nhl:SJS": "sj", "nhl:LAK": "la" };
+  function pngLogo(g, t) {
+    if (!/\.svg(\?|$)/i.test(t.logo || "")) return t.logo || "";
+    var lg = g.league.id;
+    if (lg !== "mlb" && lg !== "nhl") return "";
+    return "https://a.espncdn.com/i/teamlogos/" + lg + "/500/" + (ESPN_ABBR[lg + ":" + t.abbr] || String(t.abbr).toLowerCase()) + ".png";
   }
   function sportAlert(g, kind, by) {
     var me = by ? g[by] : g.away.fav ? g.away : g.home, lg = g.league.short || g.league.name;
+    if (g.kind === "card") return cardAlert(g, kind);
     var line = g.away.abbr + " " + (+g.away.score || 0) + "  –  " + (+g.home.score || 0) + " " + g.home.abbr;
-    var kick = kind === "score" ? (me.short || me.abbr) + " " + T("score") : kind === "start" ? T("Game on") : T("Final");
-    var detail = kind === "final" ? "" : kind === "start" ? "" : g.detail || "";
+    var kick = kind === "score" ? (me.short || me.abbr) + " " + T("score") : kind === "lead" ? (me.short || me.abbr) + " " + T("take the lead")
+      : kind === "period" ? T("Score update") : kind === "start" ? T("Game on") : T("Final");
+    var detail = kind === "final" || kind === "start" ? "" : g.detail || "";
+    var side = function (t) { return { abbr: t.abbr, score: +t.score || 0, logo: t.logo || "", color: t.color || "" }; };
     var card = { kind: kind, kick: kick, away: g.away.abbr, home: g.home.abbr, as: +g.away.score || 0, hs: +g.home.score || 0,
-                 by: by || "", league: lg, detail: detail, logo: me.logo || "", abbr: me.abbr, color: me.color || "" };
+                 by: by || "", league: lg, detail: detail, logo: me.logo || "", abbr: me.abbr, color: me.color || "",
+                 al: pngLogo(g, g.away), hl: pngLogo(g, g.home), ac: g.away.color || "", hc: g.home.color || "" };
+    card.logo = pngLogo(g, me);
     var watching = !homeVisible && PREFS.scoreAlerts === "watching" && app && app.scoreCard && app.scoreCard(JSON.stringify(card)) === true;
     guestNotice({ title: kick + (kind === "start" ? ": " + g.away.abbr + " @ " + g.home.abbr : ""), message: kind === "start" ? "" : line + (detail ? "  ·  " + detail : ""),
-                  level: "info", source: lg, quiet: true, banner: !watching, logo: me.logo || "", color: me.color || "", abbr: me.abbr });
+                  level: "info", source: lg, quiet: true, banner: !watching, logo: me.logo || "", color: me.color || "", abbr: me.abbr,
+                  game: { kind: kind, away: side(g.away), home: side(g.home), by: by || "", kick: kick, foot: lg + (detail ? "  ·  " + detail : "") } });
   }
   // While an app is on screen the page sleeps; the app wakes it for a moment to check the scores (Home.sportsTick), every
   // 45 s while one of your teams is playing, and once at the next game's start. Told after every check.
+  // A fight card (UFC) starting or ending: one line, the card's name.
+  function cardAlert(g, kind) {
+    var kick = kind === "start" ? T("Live now") : T("Final"), lg = g.league.short || g.league.name;
+    var card = { kind: kind, kick: kick, title: g.title, league: lg + (g.ppv && kind === "start" ? "  ·  " + T("Pay-per-view") : "") };
+    var watching = !homeVisible && PREFS.scoreAlerts === "watching" && app && app.scoreCard && app.scoreCard(JSON.stringify(card)) === true;
+    guestNotice({ title: kick + ": " + g.title, message: g.ppv && kind === "start" ? T("Pay-per-view event") : "", level: "info", source: lg, quiet: true, banner: !watching });
+  }
   function sportsWatchNext() {
     if (!app || !app.sportsWatch) return;
     if (PREFS.sports === "off" || PREFS.scoreAlerts !== "watching" || !myTeams().length) { app.sportsWatch(0); return; }
-    var now = Date.now(), mine = GAMES.filter(function (g) { return g.fav && g.kind !== "card"; });
-    if (mine.some(function (g) { return g.state === "in"; })) { app.sportsWatch(45000); return; }
+    var now = Date.now(), mine = GAMES.filter(function (g) { return g.fav; });
+    if (mine.some(function (g) { return g.state === "in" && g.kind !== "card"; })) { app.sportsWatch(45000); return; }
+    if (mine.some(function (g) { return g.state === "in"; })) { app.sportsWatch(300000); return; }   // a fight card: its end, every 5 min
     var next = mine.filter(function (g) { return g.state === "pre" && g.date > now - 3600000; }).map(function (g) { return g.date; }).sort()[0];
     app.sportsWatch(next ? Math.max(60000, next - now) : 0);
   }
@@ -377,7 +409,8 @@
       gameState[g.id] = g.state;
       if (scoresFirst || !g.fav || was === g.state || PREFS.gameNotices === "off") return;   // Notifications > Game start and final
       if (g.kind === "card") {
-        if (was === "pre" && g.state === "in") guestNotice({ title: "Live now: " + g.title, message: g.ppv ? "Pay-per-view event" : "", level: "info", source: "UFC" });
+        if (was === "pre" && g.state === "in") cardAlert(g, "start");
+        if (was === "in" && g.state === "post") cardAlert(g, "final");
         return;
       }
       if (was === "pre" && g.state === "in") sportAlert(g, "start", null);

@@ -13,10 +13,18 @@
   // Notifications & System panel opens: a list, then each one in full with its details and any shortcut.
   var NOTE_LOG = load("noticelog") || [];
   function logNotice(n) {
-    NOTE_LOG.unshift({ title: n.title || "", message: n.message || "", source: n.source || "", level: n.level, at: n.at, logo: n.logo || "", color: n.color || "",
+    NOTE_LOG.unshift({ title: n.title || "", message: n.message || "", source: n.source || "", level: n.level, at: n.at, logo: n.logo || "", color: n.color || "", game: n.game || null,
                        details: n.details || null, action: n.action || null, read: false });
     NOTE_LOG = NOTE_LOG.slice(0, 30);
     save("noticelog", NOTE_LOG);
+  }
+  // A game notice's scoreboard, checked: {away, home: {abbr, score, logo, color}, by, kick, foot}.
+  function gameOf(gm) {
+    if (!gm || typeof gm !== "object" || !gm.away || !gm.home) return null;
+    var side = function (t) { return { abbr: String(t.abbr || "").slice(0, 5), score: +t.score || 0,
+      logo: /^https:\/\//i.test(String(t.logo || "")) ? String(t.logo) : "", color: /^[0-9a-f]{6}$/i.test(String(t.color || "")) ? String(t.color) : "" }; };
+    return { away: side(gm.away), home: side(gm.home), by: gm.by === "away" || gm.by === "home" ? gm.by : "",
+             kick: String(gm.kick || "").slice(0, 60), foot: String(gm.foot || "").slice(0, 80), up: gm.kind === "score" || gm.kind === "lead" || gm.up === true };
   }
   function unreadNotes() { return NOTE_LOG.filter(function (n) { return !n.read; }).length; }
   window.guestNotice = function (n) {
@@ -25,6 +33,7 @@
     if (n.image) n.image = safeImg(n.image);
     n.logo = /^https:\/\//i.test(String(n.logo || "")) ? String(n.logo) : "";      // a team's logo in place of the bell
     n.color = /^[0-9a-f]{6}$/i.test(String(n.color || "")) ? String(n.color) : "";
+    n.game = gameOf(n.game);
     n.at = Date.now();
     n.seen = 0;
     logNotice(n);
@@ -80,7 +89,33 @@
     NOTICES.slice(-2).reverse().forEach(function (n) { list.appendChild(noticeRow(n)); });   // newest first, at most two
   }
   // One notice as a row (icon, picture, title and message as text, time): the status card and the drop-down banner.
+  // A score as a small scoreboard: away logo, letters and score; home score, letters and logo. The scorer bright.
+  function gameRow(n) {
+    var gm = gameOf(n.game), row = document.createElement("div");
+    row.className = "nr ngame";
+    function el2(tag, cls, text) { var e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; }
+    function badge(t) {
+      var b = el2("span", "gl");
+      b.style.background = t.color ? "#" + t.color : "rgba(255,255,255,.14)";
+      if (t.logo) { var i = document.createElement("img"); i.src = t.logo; i.alt = ""; i.onerror = function () { i.remove(); b.textContent = t.abbr; }; b.appendChild(i); }
+      else b.textContent = t.abbr;
+      return b;
+    }
+    var mid = el2("div", "gm");
+    mid.appendChild(el2("div", "gk" + (gm.up ? " up" : ""), gm.kick));
+    var line = el2("div", "gs");
+    var a = el2("span", "gt" + (gm.by === "home" ? " dim" : "")), h = el2("span", "gt" + (gm.by === "away" ? " dim" : ""));
+    a.appendChild(badge(gm.away)); a.appendChild(el2("b", "", gm.away.abbr)); a.appendChild(el2("i", "", String(gm.away.score)));
+    h.appendChild(el2("i", "", String(gm.home.score))); h.appendChild(el2("b", "", gm.home.abbr)); h.appendChild(badge(gm.home));
+    line.appendChild(a); line.appendChild(el2("span", "gd", "–")); line.appendChild(h);
+    mid.appendChild(line);
+    if (gm.foot) mid.appendChild(el2("div", "gf", gm.foot));
+    row.appendChild(mid);
+    var tm = el2("div", "tm", hm(n.at).replace(/\s?[AP]M$/, "")); row.appendChild(tm);
+    return row;
+  }
   function noticeRow(n) {
+    if (gameOf(n.game)) return gameRow(n);
       var row = document.createElement("div"), dot = document.createElement("div"), tx = document.createElement("div"), tm = document.createElement("div");
       row.className = "nr";
       dot.className = "dot";
