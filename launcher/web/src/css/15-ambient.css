@@ -434,3 +434,11 @@
   #mScores .mtrk .sh { font-size: 16px; font-weight: 600; letter-spacing: 2.2px; color: rgba(255,255,255,.7); margin-bottom: 4px; }
   #mScores .mtrk .tr { max-width: 700px; }
   #mScores .mtrk, .mz #mScores .mtrk { align-items: flex-start; text-align: left; }   /* one edge, in any corner */
+
+  /* Banners: solid, so whatever is behind (a live video background can't be blurred) never shows through the words. */
+  #nBanner { background: linear-gradient(180deg, rgba(48,50,56,.97), rgba(28,29,34,.97)); border: 1px solid rgba(255,255,255,.12); }
+  #nBanner.urgent { border: 2px solid #ff453a; }
+  .light #nBanner { background: rgba(250,250,252,.97); border-color: rgba(0,0,0,.08); }
+  /* A team's notice: its logo on its colour in place of the bell (banner and history). */
+  .nr .dot.logo { overflow: hidden; font-size: 13px; font-weight: 700; color: #fff; }
+  .nr .dot.logo img { width: 72%; height: 72%; border-radius: 0; object-fit: contain; flex: none; }

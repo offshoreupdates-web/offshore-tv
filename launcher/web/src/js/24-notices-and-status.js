@@ -13,7 +13,7 @@
   // Notifications & System panel opens: a list, then each one in full with its details and any shortcut.
   var NOTE_LOG = load("noticelog") || [];
   function logNotice(n) {
-    NOTE_LOG.unshift({ title: n.title || "", message: n.message || "", source: n.source || "", level: n.level, at: n.at,
+    NOTE_LOG.unshift({ title: n.title || "", message: n.message || "", source: n.source || "", level: n.level, at: n.at, logo: n.logo || "", color: n.color || "",
                        details: n.details || null, action: n.action || null, read: false });
     NOTE_LOG = NOTE_LOG.slice(0, 30);
     save("noticelog", NOTE_LOG);
@@ -23,6 +23,8 @@
     n.level = own(LEVELS, n.level) ? n.level : "info";
     if (n.icon != null && !own(NICON, n.icon)) n.icon = null;
     if (n.image) n.image = safeImg(n.image);
+    n.logo = /^https:\/\//i.test(String(n.logo || "")) ? String(n.logo) : "";      // a team's logo in place of the bell
+    n.color = /^[0-9a-f]{6}$/i.test(String(n.color || "")) ? String(n.color) : "";
     n.at = Date.now();
     n.seen = 0;
     logNotice(n);
@@ -82,8 +84,15 @@
       var row = document.createElement("div"), dot = document.createElement("div"), tx = document.createElement("div"), tm = document.createElement("div");
       row.className = "nr";
       dot.className = "dot";
-      dot.style.background = n.icon === "vpn" && n.level === "info" ? "#30d158" : LEVELS[n.level].color;
+      dot.style.background = n.icon === "vpn" && n.level === "info" ? "#30d158" : (LEVELS[n.level] || LEVELS.info).color;
       dot.innerHTML = own(NICON, n.icon) || own(NICON, n.level) || "";
+      if (/^https:\/\//i.test(n.logo || "")) {                 // a team: its logo on its colour (or a soft disc)
+        dot.className = "dot logo"; dot.innerHTML = "";
+        dot.style.background = n.color ? "#" + n.color : "rgba(255,255,255,.14)";
+        var li = document.createElement("img"); li.src = n.logo; li.alt = "";
+        li.onerror = function () { li.remove(); dot.textContent = n.abbr || ""; };
+        dot.appendChild(li);
+      }
       row.appendChild(dot);
       if (safeImg(n.image)) { var img = document.createElement("img"); img.src = safeImg(n.image); img.alt = ""; row.appendChild(img); }
       tx.className = "tx";

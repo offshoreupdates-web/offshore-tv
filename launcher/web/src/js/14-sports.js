@@ -357,7 +357,7 @@
                  by: by || "", league: lg, detail: detail, logo: me.logo || "", abbr: me.abbr, color: me.color || "" };
     var watching = !homeVisible && PREFS.scoreAlerts === "watching" && app && app.scoreCard && app.scoreCard(JSON.stringify(card)) === true;
     guestNotice({ title: kick + (kind === "start" ? ": " + g.away.abbr + " @ " + g.home.abbr : ""), message: kind === "start" ? "" : line + (detail ? "  ·  " + detail : ""),
-                  level: "info", source: lg, quiet: true, banner: !watching });
+                  level: "info", source: lg, quiet: true, banner: !watching, logo: me.logo || "", color: me.color || "", abbr: me.abbr });
   }
   // While an app is on screen the page sleeps; the app wakes it for a moment to check the scores (Home.sportsTick), every
   // 45 s while one of your teams is playing, and once at the next game's start. Told after every check.
