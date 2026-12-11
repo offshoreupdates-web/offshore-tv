@@ -151,31 +151,25 @@
     var box = el("div", "trk st-" + style), colA = el("div", "col a"), colB = el("div", "col b"), mirror = el("div");
     if (mine.length) {
       colA.appendChild(section("mine", T(myTeams().length ? "Your teams" : "Coming up"), [].concat.apply([], mine.slice(0, cap).map(function (y) { return y.team ? [teamRow(y.team)] : y.event ? eventRows(y) : [cardRow(y)]; })), mine.length - cap));
-      mirror.appendChild(el("div", "mh", T("Your teams")));
-      mine.slice(0, cap).forEach(function (y) {
-        var t = y.team ? [y.team.abbr, y.team.record, y.team.live ? whenText(y.team.live) : y.team.next ? whenText(y.team.next) + " " + oppText(y.team.next, y.team.id) : ""].filter(Boolean).join(" · ")
-                       : y.tag + ": " + y.main + " · " + (y.state === "in" ? T("Live now") : whenText(y));
-        mirror.appendChild(el("div", "msc", t));
-      });
     }
     if (today.length) colA.appendChild(section("mine", T("Today"), today.slice(0, cap).map(gameRow), today.length - cap));
     if (lot.length) {
       colA.appendChild(section("lotto", T("Lottery"), lot.slice(0, cap).map(lottoRow), lot.length - cap));
-      mirror.appendChild(el("div", "mh", T("Lottery")));
-      lot.slice(0, cap).forEach(function (x) { mirror.appendChild(el("div", "msc", x.text)); });
     }
     if (evs.length) {
       colA.appendChild(section("events", T("Events"), [].concat.apply([], evs.slice(0, cap).map(eventRows)), evs.length - cap));
-      mirror.appendChild(el("div", "mh", T("Events")));
-      evs.slice(0, cap).forEach(function (x) { mirror.appendChild(el("div", "msc", eventText(x))); });
     }
     if (spot) {
       var leagues = {}; live.forEach(function (g) { leagues[g.league.short || g.league.name] = 1; });
       var title = T("Live now") + " · " + live.length + " " + (live.length === 1 ? T("game") : T("games")) + (Object.keys(leagues).length === 1 ? " · " + Object.keys(leagues)[0] : "");
       colB.insertBefore(section("live", title, spotRows(spot), 0), colB.firstChild);   // Live now first in its column
-      mirror.appendChild(el("div", "mh", T("Live now")));
-      mirror.appendChild(el("div", "msc", spot.g.away.abbr + " " + spot.g.away.score + " – " + spot.g.home.score + " " + spot.g.home.abbr + " · " + whenText(spot.g) + (spot.m.why ? " · " + T(spot.m.why) : "")));
     }
+    // The screensaver shows the same rows as the home screen (logos, lottery balls, the countdowns), stacked in one
+    // column: a game on now first, then your teams, the lottery and your events.
+    var mt = el("div", "trk st-rows mtrk");
+    if (spot) mt.appendChild(colB.querySelector(".sec.live").cloneNode(true));
+    Array.prototype.forEach.call(colA.children, function (sec) { mt.appendChild(sec.cloneNode(true)); });
+    if (mt.children.length) mirror.appendChild(mt);
     if (!colA.children.length && !colB.children.length && !off) {   // sports is on: say why nothing is showing instead of hiding
       colA.appendChild(section("mine", T("Sports"), [el("div", "tr", scoresFailed ? T("Scores unavailable right now") : !PREFS.leagues.length ? T("Choose leagues in Settings")
         : myTeams().length ? T("Looking up your teams…") : T("No games in the next 7 days"))], 0));

@@ -426,3 +426,11 @@
   .mo-why { font-size: 24px; color: rgba(255,255,255,.7); margin-top: 6px; line-height: 1.3; padding-left: 48px; }
   .mz.tr .mo-why, .mz.br .mo-why, .mz.c .mo-why { padding-left: 0; }
   .o-great { --o: #30d158; } .o-good { --o: #66d4cf; } .o-fair { --o: #ffd60a; } .o-tough { --o: #ff6961; }
+
+  /* Teams, lottery, events and the game on now: the home screen's own rows (logos, lottery balls, countdowns), in one
+     column, a little larger for across the room, headed like the rest of the screensaver. */
+  #mScores { max-width: none; }
+  #mScores .mtrk { flex-direction: column; gap: 22px; zoom: 1.12; }
+  #mScores .mtrk .sh { font-size: 16px; font-weight: 600; letter-spacing: 2.2px; color: rgba(255,255,255,.7); margin-bottom: 4px; }
+  #mScores .mtrk .tr { max-width: 700px; }
+  #mScores .mtrk, .mz #mScores .mtrk { align-items: flex-start; text-align: left; }   /* one edge, in any corner */
