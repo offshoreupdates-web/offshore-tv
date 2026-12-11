@@ -130,7 +130,14 @@
     // move). has-shelf: something is on it for this app, so the app name slides up over it; with nothing for the app
     // you're on, the row fades and the name slides back down.
     document.body.classList.toggle("kw-any", kw.length + cards.length > 0);
-    document.body.classList.toggle("has-shelf", KW.items.length > 0);
+    // The app name changes place and size with the shelf: rather than jump (or glide while its size snaps), it steps out
+    // of sight for a frame and fades in at its new place, in both motion settings.
+    var hero = document.querySelector(".hero"), shelfNow = KW.items.length > 0;
+    if (hero && document.body.classList.contains("has-shelf") !== shelfNow) {
+      hero.classList.add("swap");
+      document.body.classList.toggle("has-shelf", shelfNow);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { hero.classList.remove("swap"); }); });
+    } else document.body.classList.toggle("has-shelf", shelfNow);
     shelfEl.classList.toggle("empty", !KW.items.length);
     shelfRow.innerHTML = "";
     KW.items.forEach(function (e, i) {
