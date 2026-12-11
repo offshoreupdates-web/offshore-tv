@@ -42,7 +42,7 @@
   function renderSysButtons() {
     var b = [document.getElementById("bClear"), document.getElementById("bPause"), document.getElementById("bCust")];
     var un = unreadNotes();
-    b[0].innerHTML = SICON.bell + "Notifications" + "<small>" + (un ? un + " new" : NOTE_LOG.length ? "Read" : "None") + "  ›</small>";
+    b[0].innerHTML = SICON.bell + "Notifications" + "<small>" + (un ? un + " new" : updateReady() ? "Update ready" : NOTE_LOG.length ? "Read" : "None") + "  ›</small>";
     b[1].innerHTML = MOON + (isPaused() ? "Paused" : "Pause") + "<small>" + pauseLabel().replace("Until you turn it on", "Until on") + "</small>";
     b[2].innerHTML = SLIDERS + "Settings" + "<small>›</small>";
     b.forEach(function (el, i) { el.classList.toggle("focus", sysRow === 0 && sysFocus === i); });
@@ -73,17 +73,33 @@
   function openInbox() {
     closeSystem();
     openCustom(true);                                // reading needs no PIN; the only shortcut inside is read-only
-    dockEntry = true; custMode = "inbox"; custRow = NOTE_LOG.length ? 1 : 0;   // the newest, below Clear all
+    dockEntry = true; custMode = "inbox"; custRow = inboxStart();   // an update waiting, else the newest
     renderCustom();
   }
   function noteWhen(t) {
     return new Date(t).toDateString() === new Date().toDateString() ? hm(t) : dayText(t, { weekday: "short", month: "short", day: "numeric" }) + " " + hm(t);
   }
+  // An update waiting leads the list (Install in one press), then Clear all and Mark all as read, then the notices,
+  // each with where it came from. The list opens on the update, else on the newest notice, so a quick OK does it.
   function inboxRows() {
-    if (!NOTE_LOG.length) return [{ label: "No notifications. Weather alerts, updates and notices from your devices appear here.", act: true, none: true }];
-    // Clear all leads the list (owner: easy to find); the list opens on the newest notification, so a quick OK reads it.
-    return [{ label: "Clear all notifications", value: NOTE_LOG.length + (NOTE_LOG.length === 1 ? " notification" : " notifications"), act: true, id: "clear" }]
-      .concat(NOTE_LOG.map(function (n, i) { return { label: (n.read ? "" : "●  ") + (n.title || n.message), value: noteWhen(n.at) + "  ›", act: true, note: i }; }));
+    var g = updateReady(), un = unreadNotes(), top = [];
+    if (g) top.push({ label: "Install Offshore " + g.latest, value: updBusy || "Install now  ›", act: true, id: "install" });
+    if (!NOTE_LOG.length) return top.concat([{ label: "No notifications. Weather alerts, updates and notices from your devices appear here.", act: true, none: true }]);
+    top.push({ label: "Clear all notifications", value: NOTE_LOG.length + (NOTE_LOG.length === 1 ? " notification" : " notifications"), act: true, id: "clear" });
+    if (un) top.push({ label: "Mark all as read", value: un + " new", act: true, id: "readall" });
+    return top.concat(NOTE_LOG.map(function (n, i) {
+      return { label: (n.read ? "" : "●  ") + (n.title || n.message), value: (n.source ? n.source + " · " : "") + noteWhen(n.at) + "  ›", act: true, note: i };
+    }));
+  }
+  function inboxRowOf(idx) {                       // the list row of notice idx (rows above it come and go)
+    var rows = inboxRows();
+    for (var i = 0; i < rows.length; i++) if (rows[i].note === idx) return i;
+    return inboxStart();
+  }
+  function inboxStart() {
+    var rows = inboxRows();
+    for (var i = 0; i < rows.length; i++) if (rows[i].id === "install" || rows[i].note != null) return i;
+    return 0;
   }
   function noteRows() {
     var n = NOTE_LOG[noteSel];
@@ -93,7 +109,8 @@
     if (n.message && n.title && !(n.details && n.details.length)) rows.push({ label: n.message, act: true, none: true });   // the notes say it in full
     (n.details || []).forEach(function (d) { rows.push({ label: "•  " + d, act: true, none: true }); });
     rows.push({ label: (n.source ? n.source + " · " : "") + dayText(n.at, { weekday: "long", month: "long", day: "numeric" }) + " " + hm(n.at), act: true, none: true });
-    if (n.action === "whatsnew") rows.push({ label: "What's new", value: "›", act: true, go: "whatsnew" });
+    if (n.action === "install" && updateReady()) rows.push({ label: "Install Offshore " + updateReady().latest, value: updBusy || "Install now  ›", act: true, id: "install" });
+    if (n.action === "whatsnew" || n.action === "install") rows.push({ label: "What's new", value: "›", act: true, go: "whatsnew" });
     if (n.action === "perms") rows.push({ label: "Permissions & setup", value: "›", act: true, go: "perms" });
     rows.push({ label: "Delete", value: "", act: true, id: "del" });
     return rows;
@@ -104,9 +121,12 @@
     if (custMode === "inbox") {
       if (r.note != null) { noteSel = r.note; custMode = "notice"; custRow = 0; }
       else if (r.id === "clear") { clearNotices(); custRow = 0; }
+      else if (r.id === "install") installUpdate();
+      else if (r.id === "readall") { NOTE_LOG.forEach(function (n) { n.read = true; }); save("noticelog", NOTE_LOG); renderStatus(); renderSysButtons(); custRow = inboxStart(); toast("All read"); }
     } else {
       if (r.go) { custMode = r.go; custRow = 0; }
-      else if (r.id === "del") { NOTE_LOG.splice(noteSel, 1); save("noticelog", NOTE_LOG); renderStatus(); custMode = "inbox"; custRow = NOTE_LOG.length ? Math.min(noteSel, NOTE_LOG.length - 1) + 1 : 0; toast("Deleted"); }
+      else if (r.id === "install") installUpdate();
+      else if (r.id === "del") { NOTE_LOG.splice(noteSel, 1); save("noticelog", NOTE_LOG); renderStatus(); custMode = "inbox"; custRow = NOTE_LOG.length ? inboxRowOf(Math.min(noteSel, NOTE_LOG.length - 1)) : inboxStart(); toast("Deleted"); }
     }
   }
 

@@ -187,11 +187,17 @@
       var old = updState();
       save("updstate", st);
       console.info("updates: " + (st.guest ? (st.guest.error ? "couldn't check" : "newest " + st.guest.latest + (st.guest.newer ? " (newer)" : " (not newer)")) : "no source"));
-      if (st.guest && st.guest.newer && (manual || !(old.guest && old.guest.latest === st.guest.latest)))
-        guestNotice({ title: "Offshore " + st.guest.latest + " is available", message: (st.guest.notes && st.guest.notes[0] ? st.guest.notes[0] + " · " : "") + "Open to read what's new",
-                      details: (st.guest.notes || []).concat([st.guest.apk ? "Install it from Settings › Updates & about › Offshore, or What's new" : "Install it from Settings › Updates & about"]), action: "whatsnew", level: "info", source: "Updates" });
-      if (st.kodi && st.kodi.newer && (manual || !(old.kodi && old.kodi.latest === st.kodi.latest)))
-        guestNotice({ title: "Kodi " + st.kodi.latest + " is out", message: "Official stable release from kodi.tv", level: "info", source: "Updates" });
+      // A new version: a banner on the home screen, once (Settings › Notifications › Updates: "All quietly" keeps it to
+      // the bell). The bell then says Update ready, and Notifications opens with Install at the top.
+      var loud = PREFS.updNotices !== "all-quiet";
+      if (st.guest && st.guest.newer && PREFS.updNotices !== "off" && (manual || !(old.guest && old.guest.latest === st.guest.latest)))
+        guestNotice({ title: "Offshore " + st.guest.latest + " is ready", message: (st.guest.notes && st.guest.notes[0] ? st.guest.notes[0] : "New features and fixes") +
+                        (st.guest.apk ? " · Install it from Notifications" : ""),
+                      details: (st.guest.notes || []).concat([st.guest.apk ? "Install it here, or from Settings › Updates & about" : "Install it from Settings › Updates & about"]),
+                      action: st.guest.apk ? "install" : "whatsnew", icon: "upd", level: "info", source: "Updates", show: loud });
+      if (st.kodi && st.kodi.newer && PREFS.updNotices !== "off" && (manual || !(old.kodi && old.kodi.latest === st.kodi.latest)))
+        guestNotice({ title: "Kodi " + st.kodi.latest + " is out", message: "Official stable release from kodi.tv", icon: "upd", level: "info", source: "Updates", show: loud });
+      renderStatus();
       if (manual) toast(st.guest && st.guest.newer || st.kodi && st.kodi.newer ? "Updates found: see the notice" : "Everything is up to date");
       if (custOpen) renderCustom();
     });
@@ -199,6 +205,11 @@
   // Install now (What's new): the app downloads the APK from the update site, checks its fingerprint, that it's this app
   // with this key and newer, then Fire TV asks to install it. A person presses Install there; settings are kept.
   var updBusy = "";
+  // An Offshore update that can be installed from here (and is still newer than this version).
+  function updateReady() {
+    var g = updState().guest;
+    return g && g.newer && g.apk && cmpVer(g.latest, myVersion()) > 0 ? g : null;
+  }
   function installUpdate() {
     var g = updState().guest;
     if (!g || !g.newer || !g.apk) return;

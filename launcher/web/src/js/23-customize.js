@@ -1270,7 +1270,7 @@
       if (custMode === "sleep" && dockEntry) { closeCustom(); return; }            // opened from the Sleep card: Back closes
       if (custMode === "cards" && dockEntry) { closeCustom(); return; }            // opened from the shelf: Back closes
       if (custMode === "inbox") { closeCustom(); return; }                         // the notification list: Back closes
-      if (custMode === "notice") { custMode = "inbox"; custRow = Math.max(0, noteSel) + 1; renderCustom(); return; }   // + 1: Clear all leads
+      if (custMode === "notice") { custMode = "inbox"; custRow = inboxRowOf(Math.max(0, noteSel)); renderCustom(); return; }   // back on the notice you read
       if ((custMode === "whatsnew" || custMode === "perms") && dockEntry) { custMode = "notice"; custRow = 0; renderCustom(); return; }   // back to the notice it came from
       if (custMode === "wifi") { backTo("netSettings"); renderCustom(); return; }
       if (custMode === "hidden") { backTo("hiddenTiles"); renderCustom(); return; }

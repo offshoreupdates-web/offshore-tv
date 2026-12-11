@@ -55,7 +55,7 @@
     lottoNotices: "A notice with the winning numbers after each Powerball or Mega Millions drawing.",
     lottoGames: "Powerball, Mega Millions and your state's games (from this TV's location), each on or off. Numbers, next drawing and jackpot from official sources, under your scores or in their place when sports is off.",
     notifPos: "Where notices slide in on the home screen. Changing it shows a sample there.",
-    updNotices: "A quiet note in your notifications when apps, Fire OS or its security patches update. No pop-up, no sound.",
+    updNotices: "When a new Offshore (or Kodi) is out, a banner on the home screen, once, and Install at the top of Notifications. Apps, Fire OS and security patches that updated themselves get a quiet note. Never a sound.",
     pauseN: "Hold notices while you watch: for an hour, until morning, or until you turn them back on.",
     tileAuto: "Apps installed from now on get a matching tile by themselves.",
     tileOrder: "Put the app you open most first, keep everything A to Z, or your own order: press ☰ on the remote on a tile to move or pin it.",

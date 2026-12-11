@@ -6,6 +6,7 @@
     info: '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
     important: '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
     urgent: '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>',
+    upd: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>',
     wx: '<svg viewBox="0 0 24 24"><path d="M7 16a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 8.5a3.8 3.8 0 0 1 .5 7.5"/><path d="M12.5 12l-2 4h3l-2 4"/></svg>',
     vpn: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
   };
@@ -83,6 +84,7 @@
     else chip("cNet", "green", wifiIcon(NET.bars) + "Wi-Fi");
     chip("cVpn", NET.vpn ? "green" : "", (NET.vpn ? NICON.vpn : UNLOCK) + T(NET.vpn ? "VPN on" : "VPN off"));
     if (isPaused()) chip("cBell", "purple", MOON + T("Paused") + (NOTICES.length ? ' <span class="n">' + NOTICES.length + "</span>" : ""));
+    else if (!NOTICES.length && typeof updateReady === "function" && updateReady()) chip("cBell", "on", NICON.upd + T("Update ready"));
     else chip("cBell", NOTICES.length ? "on" : "", SICON.bell + (NOTICES.length ? '<span class="n">' + NOTICES.length + "</span>" + T("new") : T("No alerts")));
     fitBar();                                               // the labels' width depends on the language
     var list = document.getElementById("notices");
@@ -147,7 +149,9 @@
   var bannerQ = [], bannerTimer = 0, bannerOn = false;
   function showBanner(n) {
     if (isPaused() && n.level !== "urgent") return;
-    if (n.source === "Updates" && n.level === "info") return;          // quiet update notes stay in the bell
+    if (n.source === "Updates" && n.level === "info" && !n.show) return;   // quiet update notes stay in the bell
+    for (var q = 0; q < bannerQ.length; q++)          // the same one again (an update re-announced): the newer replaces it
+      if (bannerQ[q].title === n.title && bannerQ[q].message === n.message && bannerQ[q].source === n.source) { bannerQ[q] = n; return; }
     bannerQ.push(n);
     if (!bannerOn) nextBanner();
   }

@@ -95,7 +95,7 @@
     { key: "gameNotices", label: "Game start and final", opts: [["on", "Tell me"], ["off", "Off"]] },
     { key: "notifPos", label: "Pop-up position", opts: [["tc", "Top center"], ["tr", "Top right"], ["tl", "Top left"], ["bc", "Bottom center"], ["br", "Bottom right"], ["bl", "Bottom left"]] },
     { key: "pauseN", label: "Pause notifications", live: true },
-    { key: "updNotices", label: "App and system updates", opts: [["quiet", "Tell me quietly"], ["off", "Off"]] },
+    { key: "updNotices", label: "Updates", opts: [["quiet", "New versions on screen, the rest quietly"], ["all-quiet", "All quietly"], ["off", "Off"]] },
     { key: "tileAuto", label: "New app tiles", opts: [["on", "Added automatically"], ["off", "Off"]] },
     { key: "tileOrder", label: "App order", opts: [["used", "Most used first, then A to Z"], ["az", "A to Z"], ["custom", "Your order"]] },
     { key: "soundOut", label: "Sound output", live: true },
