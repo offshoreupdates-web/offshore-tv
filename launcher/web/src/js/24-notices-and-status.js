@@ -6,6 +6,7 @@
     info: '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
     important: '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
     urgent: '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>',
+    wx: '<svg viewBox="0 0 24 24"><path d="M7 16a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 8.5a3.8 3.8 0 0 1 .5 7.5"/><path d="M12.5 12l-2 4h3l-2 4"/></svg>',
     vpn: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
   };
   var NOTICES = [];
@@ -13,7 +14,7 @@
   // Notifications & System panel opens: a list, then each one in full with its details and any shortcut.
   var NOTE_LOG = load("noticelog") || [];
   function logNotice(n) {
-    NOTE_LOG.unshift({ title: n.title || "", message: n.message || "", source: n.source || "", level: n.level, at: n.at, logo: n.logo || "", color: n.color || "", game: n.game || null,
+    NOTE_LOG.unshift({ title: n.title || "", message: n.message || "", source: n.source || "", level: n.level, icon: n.icon || null, at: n.at, logo: n.logo || "", color: n.color || "", game: n.game || null,
                        details: n.details || null, action: n.action || null, read: false });
     NOTE_LOG = NOTE_LOG.slice(0, 30);
     save("noticelog", NOTE_LOG);

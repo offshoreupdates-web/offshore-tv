@@ -399,7 +399,7 @@ public class GuestService extends AccessibilityService {
     // Drawn like the home screen's own notification banner (.nbanner in the page): dark glass with a hairline edge
     // (red for urgent), a coloured dot with a symbol, title, softer message, then source and time. Sizes are the page's,
     // in 1920-wide pixels. There's no blur over video, so the glass is a little more opaque than the page's frost.
-    private android.widget.LinearLayout urgentCard;
+    private volatile android.widget.LinearLayout urgentCard;
     private TextView urgentTitle, urgentText, urgentFoot, urgentKick;
 
     private void dismissUrgent() {
@@ -419,6 +419,9 @@ public class GuestService extends AccessibilityService {
         return "WEATHER WARNING";
     }
     private boolean urgentBig;
+    private volatile int urgentKind;                            // 2 emergency, 1 weather warning, 0 other notices
+    /** A life-threatening warning is on screen (a weather warning then waits as a banner on the home screen). */
+    boolean emergencyShowing() { return urgentCard != null && urgentKind == 2; }
     private final Runnable hideUrgent = new Runnable() {
         @Override
         public void run() {
@@ -435,51 +438,56 @@ public class GuestService extends AccessibilityService {
     /**
      * A card over whatever app is open. It never takes focus, so the remote keeps controlling the app.
      * Life-threatening weather (source "Weather"): larger, always top centre, for a full minute, impossible to miss in a
-     * movie. Everything else (a phone sharing, the LocalSend code, smart-home alerts): banner size for 10 s, where
-     * Settings > Notifications > Pop-up position puts the home screen's own (Home.Bridge.notifPos).
+     * movie. Other weather warnings (source "Weather warning": a severe thunderstorm, a flood, a winter storm): the same
+     * layout a size smaller, top centre for 15 s, with no sound and no pause, and the remote stays with the app; never
+     * over an emergency card. Everything else (a phone sharing, the LocalSend code, smart-home alerts): banner size for
+     * 10 s, where Settings > Notifications > Pop-up position puts the home screen's own (Home.Bridge.notifPos).
      */
     void showUrgent(String title, String message, String source) {
-        boolean big = "Weather".equals(source);
-        if (urgentCard != null && urgentBig != big) {               // a different kind is showing: replace it at once
+        boolean big = "Weather".equals(source), warn = !big && "Weather warning".equals(source), wx = big || warn;
+        int kind = big ? 2 : warn ? 1 : 0;
+        if (urgentCard != null && urgentKind == 2 && kind < 2) return;   // a life-threatening warning stays on top
+        if (urgentCard != null && urgentKind != kind) {             // a different kind is showing: replace it at once
             try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(urgentCard); } catch (Exception ignored) { }
             urgentCard = null;
         }
         boolean fresh = urgentCard == null;
         if (fresh) {
             urgentBig = big;
+            urgentKind = kind;
             int w = getResources().getDisplayMetrics().widthPixels;
             float s = w / 1920f;                                    // page pixels -> screen pixels
             android.widget.LinearLayout card = new android.widget.LinearLayout(this);
             card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setPadding((int) ((big ? 34 : 26) * s), (int) ((big ? 26 : 18) * s), (int) ((big ? 38 : 30) * s), (int) ((big ? 26 : 18) * s));
+            card.setPadding((int) ((wx ? 34 : 26) * s), (int) ((wx ? 26 : 18) * s), (int) ((wx ? 38 : 30) * s), (int) ((wx ? 26 : 18) * s));
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xF03A3A3C, 0xF01C1C1E});
-            bg.setCornerRadius((big ? 38 : 32) * s);
-            bg.setStroke((int) Math.max(1, 2 * s), 0xFFFF453A);      // .nbanner.urgent: Apple red edge
+            bg.setCornerRadius((wx ? 38 : 32) * s);
+            bg.setStroke((int) Math.max(1, 2 * s), warn ? 0xFFFF9F0A : 0xFFFF453A);   // red edge; a warning's is orange
             card.setBackground(bg);
 
             TextView dot = new TextView(this);                      // .nr .dot: red circle with the warning mark
-            int d = (int) ((big ? 64 : 46) * s);
+            int d = (int) ((wx ? 64 : 46) * s);
             android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
             circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            circle.setColor(0xFFFF453A);
+            circle.setColor(warn ? 0xFFFF9F0A : 0xFFFF453A);
             dot.setBackground(circle);
             dot.setText("!");
             dot.setGravity(Gravity.CENTER);
             dot.setTextColor(0xFFFFFFFF);
             dot.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            dot.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (big ? 36 : 26) * s);
+            dot.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (wx ? 36 : 26) * s);
             android.widget.LinearLayout.LayoutParams dlp = new android.widget.LinearLayout.LayoutParams(d, d);
-            dlp.rightMargin = (int) ((big ? 26 : 18) * s);
-            if (big) dlp.gravity = Gravity.TOP;
+            dlp.rightMargin = (int) ((wx ? 26 : 18) * s);
+            if (wx) dlp.gravity = Gravity.TOP;
             card.addView(dot, dlp);
 
             android.widget.LinearLayout col = new android.widget.LinearLayout(this);
             col.setOrientation(android.widget.LinearLayout.VERTICAL);
-            if (big) {                                              // like the screensaver's "Weather warning" label
+            if (wx) {                                               // like the screensaver's "Weather warning" label
                 TextView k = urgentKick = new TextView(this);
-                k.setTextColor(0xFFFF6961);
+                k.setTextColor(big ? 0xFFFF6961 : 0xFFFFB340);
                 k.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 k.setLetterSpacing(0.14f);
                 k.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 17 * s);
@@ -488,28 +496,28 @@ public class GuestService extends AccessibilityService {
             urgentTitle = new TextView(this);
             urgentTitle.setTextColor(0xFFFFFFFF);
             urgentTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-            urgentTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (big ? 40 : 27) * s);
+            urgentTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (big ? 40 : warn ? 34 : 27) * s);
             urgentTitle.setSingleLine(true);
             urgentTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
             urgentText = new TextView(this);
             urgentText.setTextColor(0xC7FFFFFF);                    // --text-2
-            urgentText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (big ? 24 : 22) * s);
+            urgentText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (wx ? 24 : 22) * s);
             urgentText.setLineSpacing(0, 1.15f);
-            urgentText.setMaxLines(big ? 4 : 2);
+            urgentText.setMaxLines(big ? 4 : warn ? 3 : 2);
             urgentText.setEllipsize(android.text.TextUtils.TruncateAt.END);
             urgentText.setPadding(0, (int) (4 * s), 0, 0);
             urgentFoot = new TextView(this);
             urgentFoot.setTextColor(0x80FFFFFF);
-            urgentFoot.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (big ? 19 : 18) * s);
+            urgentFoot.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (wx ? 19 : 18) * s);
             urgentFoot.setPadding(0, (int) ((big ? 10 : 6) * s), 0, 0);
             col.addView(urgentTitle);
             col.addView(urgentText);
             col.addView(urgentFoot);
             card.addView(col, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            String pos = big ? "tc" : getSharedPreferences(Home.PREFS, MODE_PRIVATE).getString("notif_pos", "tc");
+            String pos = wx ? "tc" : getSharedPreferences(Home.PREFS, MODE_PRIVATE).getString("notif_pos", "tc");
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                (int) ((big ? 1060 : 780) * s), WindowManager.LayoutParams.WRAP_CONTENT,
+                (int) ((big ? 1060 : warn ? 940 : 780) * s), WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                     | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -531,12 +539,12 @@ public class GuestService extends AccessibilityService {
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         }
         urgentTitle.setText(title);
-        if (big && urgentKick != null) urgentKick.setText(alertKind(title));
+        if (wx && urgentKick != null) urgentKick.setText(big ? alertKind(title) : "WEATHER WARNING");
         boolean hasMsg = message != null && !message.isEmpty();
         urgentText.setText(hasMsg ? message : "");
         urgentText.setVisibility(hasMsg ? android.view.View.VISIBLE : android.view.View.GONE);
         String when = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(new java.util.Date());
-        String from = !big ? (source == null ? "" : source)
+        String from = warn ? "National Weather Service" : !big ? (source == null ? "" : source)
             : "WEATHER WARNING".equals(alertKind(title)) ? "National Weather Service" : "Official alert · via the National Weather Service";
         Log.i(TAG, "urgent card shown: " + title);
         // Serious alerts are heard too (Settings can change the sound); what's playing pauses so the sound can be heard.
@@ -544,7 +552,7 @@ public class GuestService extends AccessibilityService {
         urgentFoot.setText((from.isEmpty() ? when : from + "  ·  " + when)
             + (paused ? "\nPaused so you can hear it  ·  Press OK to close and keep watching" : big ? "\nPress OK to close" : ""));
         h.removeCallbacks(hideUrgent);
-        h.postDelayed(hideUrgent, big ? 60000 : 10000);              // a life-threatening warning stays a full minute
+        h.postDelayed(hideUrgent, big ? 60000 : warn ? 15000 : 10000);              // a life-threatening warning stays a full minute
     }
 
     // ---- Your team's moments over an app: a small card in a corner (Home.Bridge.scoreCard) ----
@@ -640,7 +648,7 @@ public class GuestService extends AccessibilityService {
         lp.gravity = (pos.startsWith("b") ? Gravity.BOTTOM : Gravity.TOP)
             | (pos.endsWith("l") ? Gravity.START : pos.endsWith("r") ? Gravity.END : Gravity.CENTER_HORIZONTAL);
         lp.x = pos.endsWith("c") ? 0 : (int) (100 * s);
-        lp.y = (int) ((pos.startsWith("b") ? 116 : 34) * s) + (urgentCard != null ? (int) (190 * s) : 0);   // below a warning
+        lp.y = (int) ((pos.startsWith("b") ? 116 : 34) * s) + (urgentCard != null ? (urgentCard.getHeight() > 0 ? urgentCard.getHeight() + (int) (16 * s) : (int) (300 * s)) : 0);   // below a warning
         card.setAlpha(0f);
         card.setTranslationY((pos.startsWith("b") ? 1 : -1) * 30 * s);
         try { ((WindowManager) getSystemService(WINDOW_SERVICE)).addView(card, lp); }

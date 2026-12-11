@@ -17,7 +17,7 @@
   // place restores it all by itself (boot). Caches that refill on their own are left out.
   // What you watched and listened to (Keep watching, Plex, recent stations) stays out too: the file sits where other
   // apps with storage access can read it, and those lists fill again by themselves.
-  var BACKUP_SKIP = /^(weather|week|calcache|scores|teaminfo|alertseen|alertsKept|notices|noticelog|st:|teams|loc:|updstate|restoredAt|livetv|kwHist|plexDeck|plexDemo|radioRecent|radioWorks|radioNear|radioFcc|speedtest)/, backupTimer = 0;
+  var BACKUP_SKIP = /^(weather|week|calcache|scores|teaminfo|alertseen|alertsKept|wxSeen|notices|noticelog|st:|teams|loc:|updstate|restoredAt|livetv|kwHist|plexDeck|plexDemo|radioRecent|radioWorks|radioNear|radioFcc|speedtest)/, backupTimer = 0;
   function backupSoon() { clearTimeout(backupTimer); backupTimer = setTimeout(backupNow, 5000); }
   function backupNow() {
     if (!app || !app.backupWrite) return;

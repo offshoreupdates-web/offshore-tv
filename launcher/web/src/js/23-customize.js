@@ -10,7 +10,7 @@
     // Keep watching and the apps that feed it, together in one folder inside Home screen. In use order, not A to Z.
     { id: "kw", label: "Keep watching", parent: "info", keys: ["kw", "kwWhere", "plex", "foxRead"], fixed: true },
     { id: "sport", label: "Sports, lottery & events", keys: ["sports", "leagues", "teams", "liveCycle", "lottoGames", "events"] },
-    { id: "notif", label: "Notifications", keys: ["alertsOn", "alertSound", "scoreAlerts", "gameNotices", "lottoNotices", "notifPos", "updNotices", "pauseN", "webhook"] },
+    { id: "notif", label: "Notifications", keys: ["alertsOn", "wxOver", "alertSound", "scoreAlerts", "gameNotices", "lottoNotices", "notifPos", "updNotices", "pauseN", "webhook"] },
     { id: "media", label: "Music & sound", keys: ["sleep", "music", "artLookup", "sounds", "notifySound", "soundFind", "soundMine", "soundOut"] },
     { id: "share", label: "Devices & sharing", keys: ["bluetooth", "share", "mirror"] },
     { id: "net", label: "Network & storage", keys: ["filesOpen", "netSettings", "speedTest", "nasFolder", "storage"] },
@@ -50,7 +50,7 @@
            ["Clock & weather", ["homeClock", "homeClockStyle", "homeClockSize", "homeWeek", "homeAir", "homeSun", "homeUv"]],
            ["Beach & scores", ["homeInfo", "homeInfoSize", "beach", "trackStyle"]], ["Apps", ["g:kw", "cards", "tileAuto", "tileOrder", "hiddenTiles"]]],
     saver: [["", ["ssNow", "ambient"]], ["Look", ["ssStyle", "ssLayout", "ssSize"]], ["Arrange", ["ssEdit", "ssDesign"]], ["What it shows", SS_SWITCHES], ["Details", ["ssCal", "ssNewsPick", "ssStocks", "ssCrypto"]]],
-    notif: [["Alerts", ["alertsOn", "alertSound", "webhook"]], ["Pop-ups", ["gameNotices", "lottoNotices", "updNotices", "notifPos", "pauseN"]]],
+    notif: [["Alerts", ["alertsOn", "wxOver", "alertSound", "webhook"]], ["Pop-ups", ["gameNotices", "lottoNotices", "updNotices", "notifPos", "pauseN"]]],
     media: [["Music", ["music", "artLookup", "soundOut"]], ["Sounds", ["sounds", "notifySound", "sleep", "soundFind", "soundMine"]]],
     sport: [["Sports", ["sports", "leagues", "teams", "liveCycle"]], ["Lottery & events", ["lottoGames", "events"]]],
     net: [["Network", ["netSettings", "speedTest"]], ["Storage", ["filesOpen", "nasFolder", "storage"]]],

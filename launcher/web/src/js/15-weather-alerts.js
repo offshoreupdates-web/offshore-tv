@@ -20,7 +20,6 @@
     var stale = !NET.online || Date.now() - ALERTS_AT > 20 * 60000;
     return { text: (stale ? (NET.online ? "Not confirmed since " : "Offline · last confirmed ") : "National Weather Service · confirmed ") + hm(ALERTS_AT), stale: stale };
   }
-  var ALERT_COLOR = { Warning: "#ff453a", Watch: "#ff9f0a", Advisory: "#ffd60a", Statement: "#0a84ff" };
   var SEV = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3, Unknown: 4 };
   function alerts() {
     every("alerts", alerts, 5 * 60000);
@@ -70,7 +69,7 @@
     var where = AREA && a.cities.length > 1 && a.cities.length === alertPlaces().length ? AREA : a.cities.join(" · ");
     var until = a.ends ? " · until " + (new Date(a.ends).toDateString() === new Date().toDateString() ? "" :
       dayText(a.ends, { weekday: "short" }) + " ") + hm(a.ends) : "";
-    document.getElementById("aIc").style.background = ALERT_COLOR[kind];
+    document.getElementById("aIc").style.background = WX_COLOR[wxTier(a)];
     document.getElementById("aEv").textContent = a.event + (list.length > 1 ? "  ·  " + (alertIdx % list.length + 1) + " of " + list.length : "");
     document.getElementById("aSub").textContent = where + until;
     document.getElementById("aDo").textContent = kind === "Warning" ? instrShort(a.instr, 140) : "";
@@ -99,7 +98,7 @@
     var kind = (top.event.match(/Warning|Watch|Advisory|Statement/) || ["Statement"])[0];
     box.classList.toggle("minor", kind !== "Warning");
     document.body.classList.toggle("minor-alert", kind !== "Warning");
-    document.getElementById("ssaBar").style.background = ALERT_COLOR[kind];
+    document.getElementById("ssaBar").style.background = WX_COLOR[wxTier(top)];
     document.getElementById("ssaK").textContent = kind === "Warning" ? "Weather warning" : "Weather " + kind.toLowerCase();
     document.getElementById("ssaEv").textContent = top.event + (list.length > 1 ? "  +" + (list.length - 1) + " more" : "");
     document.getElementById("ssaSub").textContent = [whereOf(top), untilOf(top)].filter(Boolean).join("  ·  ");
@@ -116,14 +115,46 @@
   var URGENT_WX = new RegExp("Tornado Warning|Hurricane Warning|Extreme Wind Warning|Storm Surge Warning|Tsunami Warning|Flash Flood Emergency|" +
     "Child Abduction Emergency|Evacuation Immediate|Shelter In Place Warning|Civil Danger Warning|Civil Emergency Message|" +
     "Law Enforcement Warning|Hazardous Materials Warning|Nuclear Power Plant Warning|Radiological Hazard Warning|Fire Warning|Local Area Emergency");
-  var urgentSeen = {};
+  // Each new alert is told once, by how serious it is, and remembered across restarts (by event and place, so the
+  // Weather Service's updates to the same warning don't repeat it):
+  //   emergency (URGENT_WX): over any app, large, with the alert sound, even while notifications are paused;
+  //   warning: over an app, a card at the top for 15 s, no sound, the remote stays with the app (Settings ›
+  //            Notifications › Warnings over apps); on the home screen, a banner;
+  //   watch: a banner on the home screen; advisory and statement: quietly into the notification history.
+  // All of them go in the history, with what to do.
+  function wxTier(a) {
+    return URGENT_WX.test(a.event) ? "emergency" : /Warning|Emergency/.test(a.event) ? "warning" : /Watch/.test(a.event) ? "watch" : "advisory";
+  }
+  var WX_COLOR = { emergency: "#ff453a", warning: "#ff9f0a", watch: "#ffd60a", advisory: "#0a84ff" };
+  var WX_SEEN = load("wxSeen") || {};
   function urgentWeather() {
+    var now = Date.now(), over = false, changed = false;
+    Object.keys(WX_SEEN).forEach(function (k) { if (!(WX_SEEN[k] > now)) { delete WX_SEEN[k]; changed = true; } });
     ALERTS.forEach(function (a) {
-      if (!URGENT_WX.test(a.event) || urgentSeen[a.id]) return;
-      urgentSeen[a.id] = true;
+      var key = a.event + "|" + a.cities.slice().sort().join(",") + (/^TEST: /.test(a.event) ? "|" + a.id : "");   // each practice run tells again
+      if (WX_SEEN[key]) {                                      // extended (a new id, a later end): still the same warning
+        if (a.ends > WX_SEEN[key]) { WX_SEEN[key] = a.ends; changed = true; }
+        return;
+      }
+      if (a.ends && a.ends <= now) return;
+      WX_SEEN[key] = a.ends > now ? a.ends : now + 6 * 3600000;
+      changed = true;
+      var tier = wxTier(a), what = a.instr || a.desc, shown = false;
       var where = AREA && a.cities.length > 1 && a.cities.length === alertPlaces().length ? AREA : a.cities.join(", ");
-      var what = a.instr || a.desc;
-      if (app && app.urgent) app.urgent(a.event, where + (a.ends ? " · until " + hm(a.ends) : "") + (what ? " · " + instrShort(what, 200) : ""));
+      var until = a.ends ? "until " + (new Date(a.ends).toDateString() === new Date().toDateString() ? "" : dayText(a.ends, { weekday: "short" }) + " ") + hm(a.ends) : "";
+      var line = [where, until].filter(Boolean).join(" · ");
+      if (tier === "emergency") {
+        if (app && app.urgent) app.urgent(a.event, line + (what ? " · " + instrShort(what, 200) : ""));
+        shown = !homeVisible;
+        over = true;                                           // a warning in the same check waits as a banner
+      } else if (tier === "warning" && !over && !homeVisible && PREFS.wxOver !== "emergencies" && app && app.wxCard) {
+        shown = over = app.wxCard(a.event, line + (what ? "\n" + instrShort(what, 160) : "")) === true;   // one card at a time
+      }
+      guestNotice({ title: a.event, message: line, details: what ? [what] : null, icon: "wx", source: "Weather",
+                    level: tier === "emergency" ? "urgent" : tier === "advisory" ? "info" : "important",
+                    quiet: tier === "advisory" || (tier === "emergency" && !homeVisible),   // the alert sound plays over apps
+                    banner: !shown && tier !== "advisory" });
     });
+    if (changed) save("wxSeen", WX_SEEN);
   }
 

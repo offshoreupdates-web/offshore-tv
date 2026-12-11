@@ -3450,6 +3450,23 @@ final class Home {
             });
         }
 
+        /** A weather warning that isn't life-threatening, while an app is on screen: a card at the top for 15 s, no sound,
+         *  never the remote. Not while notifications are paused; false when it wasn't shown (the page shows a banner). */
+        @JavascriptInterface
+        public boolean wxCard(final String title, final String message) {
+            if (title == null || title.length() > 200 || (message != null && message.length() > 2000)
+                || visible || notifyPaused() || GuestService.running == null || GuestService.running.emergencyShowing()) return false;
+            main.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (visible || notifyPaused() || GuestService.running == null) return;
+                    Log.i(TAG, "weather warning shown over the app: " + title);
+                    GuestService.running.showUrgent(title, message, "Weather warning");
+                }
+            });
+            return true;
+        }
+
         /** When the page should next check your teams' scores while an app is on screen (ms; 0: no need). */
         @JavascriptInterface
         public void sportsWatch(final double ms) {

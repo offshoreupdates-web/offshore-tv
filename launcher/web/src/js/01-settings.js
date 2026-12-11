@@ -89,6 +89,7 @@
     { key: "bluetooth", label: "Bluetooth devices", live: true },
     { key: "adb", label: "Developer access (ADB)", live: true },
     { key: "alertsOn", label: "Weather & emergency alerts", opts: [["on", "Show"], ["off", "Off"]] },
+    { key: "wxOver", label: "Weather warnings over apps", opts: [["warnings", "Warnings and emergencies"], ["emergencies", "Emergencies only"]] },
     { key: "alertSound", label: "Emergency alert sound", opts: [["tone", "Alert tone"], ["chime", "Chime"], ["bell", "Bell"], ["glass", "Glass"], ["off", "Off"]] },
     { key: "scoreAlerts", label: "When your team scores", opts: [["watching", "Tell me, even while watching"], ["home", "On the home screen only"], ["off", "Off"]] },
     { key: "gameNotices", label: "Game start and final", opts: [["on", "Tell me"], ["off", "Off"]] },
@@ -132,7 +133,7 @@
   ];
   var PREF_DEFAULTS = { theme: "dark", bg: "time", speed: 45, clock: "12", beach: "show", ambient: 900, ssStyle: "mirror", ssSize: "normal", homeClockSize: 1, homeInfoSize: 1, edges: "normal", homeWeek: "show", homeClock: "show", homeInfo: "left", homeHero: "show", homeBar: "auto", homeHint: "show", ssNews: "both", ssNewsSrc: "npr", stocks: ["SPY:etf", "DIA:etf", "COMP:index"], crypto: ["BTC", "ETH"], ssCal: "wx", ssMusic: "show", ssScores: "show",sports: "off", leagues: ["nfl", "nba"], teams: [], sounds: "soft", notifySound: "chime",
                         lang: "en", tz: "auto", share: "off", artLookup: "on", updMode: "notify", updFreq: "weekly", updHour: 3,
-                        alertsOn: "on", alertSound: "tone", bgMatch: "on", gameNotices: "on", scoreAlerts: "watching", lottoGames: [], lottoNotices: "on", liveCycle: 15, trackStyle: "rows", homeSun: "show", homeUv: "show", notifPos: "tc", tileAuto: "on", tileOrder: "used", custPin: "", updNotices: "quiet",
+                        alertsOn: "on", wxOver: "warnings", alertSound: "tone", bgMatch: "on", gameNotices: "on", scoreAlerts: "watching", lottoGames: [], lottoNotices: "on", liveCycle: 15, trackStyle: "rows", homeSun: "show", homeUv: "show", notifPos: "tc", tileAuto: "on", tileOrder: "used", custPin: "", updNotices: "quiet",
                         font: "system", accent: "blue", tint: "clear", focusStyle: "white", glass: "frosted", tileShape: "round", tileDim: "dim", focusFx: "lift", motion: "full", lite: "auto", wxFx: "on", kw: "media", kwWhere: "app", foxRead: "off", npFull: "button", homeClockStyle: "panel", homeMod: {}, vidQuality: "1080", vidSound: "on", vidKeep: "stream", vidClip: "", bgPhoto: "" };
   var PREFS = JSON.parse(JSON.stringify(PREF_DEFAULTS)), savedPrefs = load("prefs");
   if (savedPrefs && typeof savedPrefs === "object" && !Array.isArray(savedPrefs)) Object.keys(savedPrefs).forEach(function (k) {
