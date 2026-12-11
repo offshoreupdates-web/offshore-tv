@@ -2,6 +2,20 @@
 
 What changed in each version, newest first. The same notes appear in the app under Settings › Updates & about › What's new.
 
+## 0.22 · December 2026
+
+- Settings, redesigned: clear sections like Apple's, a path back to where you were, and the buttons to press shown at the bottom
+- Layouts: pick a ready-made look for the home screen and the screensaver, or save your own
+- Design on your phone: drag the home screen and the screensaver into place from your phone's browser, and see it move on the TV
+- Backgrounds have their own screen, like the Live TV guide: pick one clip or photo, or let them change. Your choice stays, and live video picks up where it was
+- The screensaver, refreshed: cleaner type, soft shading in the corners, a gentle fade-in, and a slow drift that looks after your screen
+- Edit the screensaver right on the screen: pick an item with the remote, then move it, resize it or hide it. Its Settings page shows it live, with a switch for each item and Show it now
+- On the screensaver, the weather, Walk or run, your teams, the lottery and events are cleaner and easier to read, in the same style as the home screen
+- Score alerts: when one of your teams scores, a small scoreboard with both teams' logos shows the new score, even while you watch something else, without taking the remote or making a sound. Every league (basketball when your team takes the lead and at the end of each quarter). Settings › Notifications
+- Notifications are solid and easy to read over any background, and your team's notices show its logo
+- 50/50 raffles show the real jackpot, checked every 15 minutes
+- Fixes: photo backgrounds covering the whole screen, the TV staying awake after the screensaver started, and the app name jumping as you move between apps
+
 ## 0.21 · December 2026
 
 - Live TV: a live preview of the channel you're on, muted, at the top right of the guide, beside the show's title, time and description, like a cable box. Settings › Live TV turns it off
