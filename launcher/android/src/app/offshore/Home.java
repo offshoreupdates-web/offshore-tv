@@ -3096,6 +3096,7 @@ final class Home {
                             o.put("total", find(j, "\"totalDonationAmount\":(\\d+)"));
                             o.put("seed", find(j, "\"seedAmount\":(\\d+)"));
                             o.put("guarantee", find(j, "\"guaranteeAmount\":(\\d+)"));
+                            o.put("raised", find(j, "\"raisedAmount\":(\\d+)"));     // the pot the raffle's own page shows
                             o.put("end", find(j, "\"@type\":\"Event\".*?\"endDate\":\"([0-9T:.Z-]{10,30})\""));
                         } else {
                             String t = h.replaceAll("(?is)<(script|style|noscript)[^>]*>.*?</\\1>", " ").replaceAll("<[^>]+>", " ")

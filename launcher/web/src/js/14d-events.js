@@ -27,6 +27,29 @@
     }
     return out;
   }
+  // A 50/50's own page, not one charity's page inside it (those show the charity's sales, often $0): the pot is the
+  // whole raffle's.
+  function raffleMain(url) { return url.replace(/\/charities\/.*$/, "").replace(/[?#].*$/, ""); }
+  function raffleRead(info) {
+    return viaEvent(info.raffleUrl).then(function (r) {
+      var x = JSON.parse(r), jackpot = +x.raised || +x.total + +x.seed || +x.guarantee || 0;   // the pot as shown, else sales + seed
+      info.raffle = jackpot ? { name: x.name || "50/50", jackpot: jackpot, end: x.end ? new Date(x.end).getTime() : 0, at: Date.now() } : null;
+    }).catch(function () {});
+  }
+  // The pot grows all day: every 15 minutes while a raffle is on (the event pages themselves, twice a day).
+  var raffleTimer = 0;
+  function refreshRaffles() {
+    clearTimeout(raffleTimer);
+    var infos = eventList().map(function (ev) { return EVENT_INFO[ev.id]; }).filter(function (i) { return i && i.raffleUrl; });
+    if (!infos.length) return;
+    Promise.all(infos.map(raffleRead)).then(function () {
+      var keep = load("eventcache") || {};
+      eventList().forEach(function (ev) { if (EVENT_INFO[ev.id]) keep[ev.id] = EVENT_INFO[ev.id]; });
+      save("eventcache", keep);
+      renderScores();
+    });
+    raffleTimer = setTimeout(refreshRaffles, 15 * 60000);
+  }
   function refreshEvents() {
     clearTimeout(eventsTimer);
     var list = eventList(), now = Date.now();
@@ -39,19 +62,22 @@
         var info = EVENT_INFO[ev.id] || {};
         if (dates.length) { info.start = dates[0].start; info.end = dates[0].end; }
         else if (info.end && info.end < now) { info.start = info.end = 0; }        // over; next year's date isn't out yet
-        info.raffleUrl = o.raffle || "";
+        info.raffleUrl = raffleMain(String(ev.raffle || o.raffle || ""));   // a raffle set for this event wins over one the page links to
         info.at = now;
         EVENT_INFO[ev.id] = info;
-        return info.raffleUrl ? viaEvent(info.raffleUrl).then(function (r) {
-          var x = JSON.parse(r), jackpot = Math.max(+x.total + +x.seed || 0, +x.guarantee || 0);
-          info.raffle = jackpot ? { name: x.name || "50/50", jackpot: jackpot, end: x.end ? new Date(x.end).getTime() : 0 } : null;
-        }).catch(function () {}) : (info.raffle = null);
-      }).catch(function () {});                             // one bad page (or one that isn't JSON) doesn't lose the others
+        return info.raffleUrl ? raffleRead(info) : (info.raffle = null);
+      }).catch(function () {                                // one bad page (or one that isn't JSON) doesn't lose the others;
+        if (!ev.raffle) return;                             // a raffle set for the event is still read without it
+        var info = EVENT_INFO[ev.id] = EVENT_INFO[ev.id] || {};
+        info.raffleUrl = raffleMain(String(ev.raffle));
+        return raffleRead(info);
+      });
     })).then(function () {
       var keep = {};
       list.forEach(function (ev) { if (EVENT_INFO[ev.id]) keep[ev.id] = EVENT_INFO[ev.id]; });
       save("eventcache", keep);
       renderScores();
+      clearTimeout(raffleTimer); raffleTimer = setTimeout(refreshRaffles, 15 * 60000);
     });
     eventsTimer = setTimeout(refreshEvents, 6 * 3600000);
   }
