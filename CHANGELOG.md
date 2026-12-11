@@ -13,6 +13,8 @@ What changed in each version, newest first. The same notes appear in the app und
 - On the screensaver, the weather, Walk or run, your teams, the lottery and events are cleaner and easier to read, in the same style as the home screen
 - Score alerts: when one of your teams scores, a small scoreboard with both teams' logos shows the new score, even while you watch something else, without taking the remote or making a sound. Every league (basketball when your team takes the lead and at the end of each quarter). Settings › Notifications
 - Notifications are solid and easy to read over any background, and your team's notices show its logo
+- Weather alerts by how serious they are: emergencies over any app with a sound, as before; warnings (a severe thunderstorm, a flood, a winter storm) as a quiet card at the top while you watch; watches on the home screen; advisories in Notifications. Each one once, with what to do
+- When a new Offshore is out, a banner says so, the bell says Update ready, and Notifications opens on Install, so one press installs it. Notifications also gets Mark all as read and shows where each one came from
 - 50/50 raffles show the real jackpot, checked every 15 minutes
 - Fixes: photo backgrounds covering the whole screen, the TV staying awake after the screensaver started, and the app name jumping as you move between apps
 
