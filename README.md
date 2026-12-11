@@ -53,6 +53,7 @@ The Amazon home screen stays installed underneath. Turn Offshore off and the TV 
 **Alerts and information**
 - Life-threatening weather warnings and emergency alerts (AMBER, evacuation, shelter in place) appear over any app,
   with a sound. Other warnings show on the home screen and screensaver.
+- Score alerts: when your team scores, a small card shows the new score in a corner, even while you watch something else, without taking the remote or making a sound.
 - Screensaver: clock, forecast, your teams, markets, news headlines and your calendar. Its Settings page shows it live; switch each item on or off, or edit it right on the screen: pick an item with the remote, then move it, resize it or hide it.
 - Calendars from Google, iCloud, Outlook and others: open the address the TV shows on your phone, enter the code,
   paste the calendar link.

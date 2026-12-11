@@ -187,6 +187,7 @@ public class GuestService extends AccessibilityService {
         hideBridge();
         removeCover();
         hideUrgent.run();
+        hideScore.run();
         super.onDestroy();
     }
 
@@ -544,6 +545,151 @@ public class GuestService extends AccessibilityService {
             + (paused ? "\nPaused so you can hear it  ·  Press OK to close and keep watching" : big ? "\nPress OK to close" : ""));
         h.removeCallbacks(hideUrgent);
         h.postDelayed(hideUrgent, big ? 60000 : 10000);              // a life-threatening warning stays a full minute
+    }
+
+    // ---- Your team's moments over an app: a small card in a corner (Home.Bridge.scoreCard) ----
+    // {kind: score|start|final, kick, away, home, as, hs, by, league, detail, logo, abbr, color}. Never focus, no sound,
+    // 8 seconds; a newer one replaces it. Where Settings > Notifications > Pop-up position puts notices.
+    private android.widget.LinearLayout scoreCard;
+    private TextView scoreKick, scoreLine, scoreFoot, scoreBadge;
+    private android.widget.ImageView scoreLogo;
+    private final Runnable hideScore = new Runnable() {
+        @Override
+        public void run() {
+            final android.view.View card = scoreCard;
+            if (card == null) return;
+            scoreCard = null;
+            card.animate().alpha(0f).setDuration(350).withEndAction(new Runnable() {
+                @Override
+                public void run() { try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(card); } catch (Exception ignored) { } }
+            }).start();
+        }
+    };
+
+    void showScore(org.json.JSONObject j) {
+        float s = getResources().getDisplayMetrics().widthPixels / 1920f;
+        String pos = getSharedPreferences(Home.PREFS, MODE_PRIVATE).getString("notif_pos", "tc");
+        if (scoreCard == null) {
+            android.widget.LinearLayout card = new android.widget.LinearLayout(this);
+            card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding((int) (22 * s), (int) (16 * s), (int) (30 * s), (int) (16 * s));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xF03A3A3C, 0xF01C1C1E});
+            bg.setCornerRadius(30 * s);
+            bg.setStroke((int) Math.max(1, 1.5f * s), 0x33FFFFFF);
+            card.setBackground(bg);
+
+            int d = (int) (64 * s);
+            FrameLayout badge = new FrameLayout(this);
+            scoreBadge = new TextView(this);                        // the team's letters in its colour, until (or without) a logo
+            scoreBadge.setGravity(Gravity.CENTER);
+            scoreBadge.setTextColor(0xFFFFFFFF);
+            scoreBadge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            scoreBadge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 20 * s);
+            badge.addView(scoreBadge, new FrameLayout.LayoutParams(d, d));
+            scoreLogo = new android.widget.ImageView(this);
+            scoreLogo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            badge.addView(scoreLogo, new FrameLayout.LayoutParams(d, d));
+            android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(d, d);
+            blp.rightMargin = (int) (20 * s);
+            card.addView(badge, blp);
+
+            android.widget.LinearLayout col = new android.widget.LinearLayout(this);
+            col.setOrientation(android.widget.LinearLayout.VERTICAL);
+            scoreKick = new TextView(this);
+            scoreKick.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            scoreKick.setLetterSpacing(0.12f);
+            scoreKick.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 16 * s);
+            scoreKick.setSingleLine(true);
+            scoreLine = new TextView(this);
+            scoreLine.setTextColor(0xFFFFFFFF);
+            scoreLine.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            scoreLine.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 34 * s);
+            scoreLine.setSingleLine(true);
+            scoreFoot = new TextView(this);
+            scoreFoot.setTextColor(0x99FFFFFF);
+            scoreFoot.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 18 * s);
+            scoreFoot.setSingleLine(true);
+            col.addView(scoreKick);
+            col.addView(scoreLine);
+            col.addView(scoreFoot);
+            card.addView(col, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+            lp.gravity = (pos.startsWith("b") ? Gravity.BOTTOM : Gravity.TOP)
+                | (pos.endsWith("l") ? Gravity.START : pos.endsWith("r") ? Gravity.END : Gravity.CENTER_HORIZONTAL);
+            lp.x = pos.endsWith("c") ? 0 : (int) (100 * s);
+            lp.y = (int) ((pos.startsWith("b") ? 116 : 34) * s) + (urgentCard != null ? (int) (190 * s) : 0);   // below a warning
+            card.setAlpha(0f);
+            card.setTranslationY((pos.startsWith("b") ? 1 : -1) * 30 * s);
+            try { ((WindowManager) getSystemService(WINDOW_SERVICE)).addView(card, lp); }
+            catch (Exception e) { Log.w(TAG, "score card failed", e); return; }
+            scoreCard = card;
+            card.animate().alpha(1f).translationY(0).setDuration(400)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        }
+        String kind = j.optString("kind");
+        scoreKick.setText(j.optString("kick").toUpperCase(java.util.Locale.getDefault()));
+        scoreKick.setTextColor("score".equals(kind) ? 0xFF30D158 : "start".equals(kind) ? 0xFF64D2FF : 0xB3FFFFFF);
+        String away = j.optString("away") + " " + j.optInt("as"), home = j.optInt("hs") + " " + j.optString("home");
+        android.text.SpannableString line = new android.text.SpannableString(away + "  \u2013  " + home);
+        int dim = 0x8CFFFFFF;                                       // the other side quieter, so the scorer stands out
+        if ("away".equals(j.optString("by"))) line.setSpan(new android.text.style.ForegroundColorSpan(dim), line.length() - home.length(), line.length(), 0);
+        if ("home".equals(j.optString("by"))) line.setSpan(new android.text.style.ForegroundColorSpan(dim), 0, away.length(), 0);
+        scoreLine.setText(line);
+        String detail = j.optString("detail");
+        scoreFoot.setText(j.optString("league") + (detail.isEmpty() ? "" : "  \u00b7  " + detail));
+        String abbr = j.optString("abbr");
+        scoreBadge.setText(abbr.length() > 4 ? abbr.substring(0, 4) : abbr);
+        android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
+        circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        int col = 0xFF3A3A3C;
+        try { if (j.optString("color").matches("[0-9a-fA-F]{6}")) col = 0xFF000000 | Integer.parseInt(j.optString("color"), 16); } catch (Exception ignored) { }
+        circle.setColor(col);
+        scoreBadge.setBackground(circle);
+        scoreBadge.setVisibility(android.view.View.VISIBLE);
+        scoreLogo.setImageDrawable(null);
+        scoreLogo.setTag(j.optString("logo"));
+        loadLogo(j.optString("logo"), scoreLogo);
+        Log.i(TAG, "score card: " + j.optString("kick") + " " + away + "-" + home);
+        h.removeCallbacks(hideScore);
+        h.postDelayed(hideScore, 8000);
+    }
+
+    // A team logo for the card: https pictures from the leagues' own image servers only (ESPN's are PNG; MLB's and the
+    // NHL's are SVG, which Android can't draw, so those keep the letters).
+    private void loadLogo(final String url, final android.widget.ImageView into) {
+        final android.net.Uri u = android.net.Uri.parse(url == null ? "" : url);
+        final String host = u.getHost() == null ? "" : u.getHost().toLowerCase(java.util.Locale.US);
+        if (!"https".equals(u.getScheme()) || !(host.equals("a.espncdn.com") || host.endsWith(".espncdn.com")) || url.toLowerCase(java.util.Locale.US).endsWith(".svg")) return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                java.net.HttpURLConnection c = null;
+                try {
+                    c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setInstanceFollowRedirects(false);
+                    if (c.getResponseCode() != 200 || c.getContentLength() > 512 * 1024) return;
+                    final android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeStream(c.getInputStream());
+                    if (b == null) return;
+                    h.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (scoreLogo != into || scoreCard == null || !url.equals(into.getTag())) return;   // a newer card
+                            into.setImageBitmap(b);
+                            scoreBadge.setVisibility(android.view.View.INVISIBLE);
+                        }
+                    });
+                } catch (Exception ignored) {
+                } finally { if (c != null) c.disconnect(); }
+            }
+        }, "score-logo").start();
     }
 
     // ---- Fallback cover: snapshot of Offshore, if the live page isn't loaded yet ----

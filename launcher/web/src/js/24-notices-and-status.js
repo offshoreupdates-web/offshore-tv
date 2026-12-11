@@ -26,6 +26,7 @@
     n.at = Date.now();
     n.seen = 0;
     logNotice(n);
+    if (n.banner === false) { renderStatus(); return; }     // already shown another way (a score card over an app): history only
     NOTICES.push(n);
     if (NOTICES.length > 3) NOTICES.shift();
     renderStatus();

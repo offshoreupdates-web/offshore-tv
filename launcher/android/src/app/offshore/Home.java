@@ -1699,28 +1699,61 @@ final class Home {
     // weather warnings from appearing over a movie (found with alert_test.json).
     private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean frozenTimers;
+    // The weather check's time is kept, so score checks in between never push it back.
+    private long alertsDueAt, awakeUntil;
     private final Runnable freeze = new Runnable() {
         @Override
         public void run() {
             if (visible || gone) return;
             if (!pageReady) { main.postDelayed(this, 5000); return; }   // let a reload finish first
+            long now = android.os.SystemClock.uptimeMillis();
+            if (awakeUntil > now) { main.postAtTime(this, awakeUntil); return; }   // the weather check is still running
             web.pauseTimers(); frozenTimers = true;
             Log.i(TAG, "an app is on screen: page timers frozen");
-            main.postDelayed(alertsTick, 5 * 60000L);
+            if (alertsDueAt <= now) alertsDueAt = now + 5 * 60000L;
+            main.removeCallbacks(alertsTick);
+            main.postAtTime(alertsTick, alertsDueAt);
+            if (sportsDueAt > 0) { main.removeCallbacks(sportsTick); main.postAtTime(sportsTick, Math.max(now + 1000, sportsDueAt)); }
         }
     };
     private final Runnable alertsTick = new Runnable() {
         @Override
         public void run() {
             if (visible || gone) return;
+            alertsDueAt = 0;
+            awakeUntil = android.os.SystemClock.uptimeMillis() + 25000;
             web.resumeTimers(); frozenTimers = false;
             web.evaluateJavascript("window.guestAlertsTick && guestAlertsTick()", null);
+            main.removeCallbacks(freeze);
             main.postDelayed(freeze, 25000);
         }
     };
+    // Your team playing while an app is on screen: the page wakes for a moment to check the scores (it says when to come
+    // back, Bridge.sportsWatch: every 45 s during the game, or at the next game's start), then sleeps again.
+    private long sportsDueAt;
+    private final Runnable sportsTick = new Runnable() {
+        @Override
+        public void run() {
+            if (visible || gone) return;
+            sportsDueAt = android.os.SystemClock.uptimeMillis() + 60000;   // if the page never answers, try again in a minute
+            if (!pageReady) { main.postAtTime(this, sportsDueAt); return; }
+            if (frozenTimers) { web.resumeTimers(); frozenTimers = false; }
+            web.evaluateJavascript("window.guestScoresTick && guestScoresTick()", null);
+            main.removeCallbacks(freeze);
+            main.postDelayed(freeze, 20000);                       // at most 20 s awake, if the page never answers
+        }
+    };
+    void sportsWatch(long ms) {
+        main.removeCallbacks(sportsTick);
+        sportsDueAt = ms > 0 ? android.os.SystemClock.uptimeMillis() + Math.max(30000, ms) : 0;
+        if (visible || gone) return;
+        if (sportsDueAt > 0) main.postAtTime(sportsTick, sportsDueAt);
+        if (!frozenTimers) { main.removeCallbacks(freeze); main.post(freeze); }   // checked: back to sleep now
+    }
 
     private void thaw() {
-        main.removeCallbacks(freeze); main.removeCallbacks(alertsTick);
+        main.removeCallbacks(freeze); main.removeCallbacks(alertsTick); main.removeCallbacks(sportsTick);
+        alertsDueAt = 0; awakeUntil = 0;
         if (frozenTimers) { web.resumeTimers(); frozenTimers = false; Log.i(TAG, "home screen back: page timers running"); }
     }
 
@@ -3415,6 +3448,28 @@ final class Home {
                     if (!visible && GuestService.running != null) GuestService.running.showUrgent(title, message, "Weather");
                 }
             });
+        }
+
+        /** When the page should next check your teams' scores while an app is on screen (ms; 0: no need). */
+        @JavascriptInterface
+        public void sportsWatch(final double ms) {
+            main.post(new Runnable() { @Override public void run() { Home.this.sportsWatch((long) Math.max(0, Math.min(ms, 7 * 86400000.0))); } });
+        }
+
+        /** Your team scored (or its game started or ended) while an app is on screen: a small card in a corner, no sound,
+         *  never focus. Not while notifications are paused. */
+        @JavascriptInterface
+        public boolean scoreCard(final String json) {
+            if (json == null || json.length() > 4000 || visible || notifyPaused() || GuestService.running == null) return false;   // the page shows a banner instead
+            main.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (visible || notifyPaused() || GuestService.running == null) return;
+                    try { GuestService.running.showScore(new org.json.JSONObject(json)); }
+                    catch (Exception e) { Log.w(TAG, "score card: " + e); }
+                }
+            });
+            return true;
         }
 
         /** Settings > Notifications > Emergency alert sound (tone / chime / bell / glass / off); sample plays it once. */

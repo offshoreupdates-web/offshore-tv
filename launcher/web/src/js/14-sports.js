@@ -81,7 +81,9 @@
       if (res.every(function (r) { return r[0] === null; })) {                     // offline: keep old
         console.info("sports: couldn't reach the score sources");
         scoresFailed = true; renderScores();
-        scoresTimer = setTimeout(scores, 120000); return;
+        scoresTimer = setTimeout(scores, 120000);
+        if (app && app.sportsWatch) app.sportsWatch(PREFS.scoreAlerts === "watching" && myTeams().length ? 120000 : 0);
+        return;
       }
       scoresFailed = false;
       // A team whose schedule couldn't be read this time keeps the games found last time (and is tried again in 5 min),
@@ -111,9 +113,11 @@
         ", games found " + GAMES.length + ", shown " + shownCount());   // appears in the TV's log (tag Offshore)
       var live = GAMES.some(function (g) { return g.state === "in"; });
       scoresTimer = setTimeout(scores, live ? 30000 : 600000);      // live: every 30 s, for the spotlight
+      sportsWatchNext();
     }).catch(function (e) {                               // a drawing error mustn't stop the scores for good
       if (gen !== scoresGen) return;
       scoresBusy = 0; console.warn("sports:", e); clearTimeout(scoresTimer); scoresTimer = setTimeout(scores, 120000);
+      if (app && app.sportsWatch) app.sportsWatch(PREFS.scoreAlerts === "watching" ? 120000 : 0);
     });
   }
   function game(l, id, state, detail, date, away, home) {
@@ -230,7 +234,8 @@
     var side = function (ha) {
       var t = c.competitors.filter(function (x) { return x.homeAway === ha; })[0] || c.competitors[ha === "home" ? 0 : 1];
       var score = t.score && typeof t.score === "object" ? t.score.displayValue : t.score;
-      return { id: String(t.team.id), abbr: t.team.abbreviation, logo: t.team.logo || (t.team.logos && t.team.logos[0] && t.team.logos[0].href), score: score };
+      return { id: String(t.team.id), abbr: t.team.abbreviation, logo: t.team.logo || (t.team.logos && t.team.logos[0] && t.team.logos[0].href), score: score,
+               short: t.team.shortDisplayName || t.team.name || "", color: /^[0-9a-f]{6}$/i.test(t.team.color || "") ? t.team.color : "" };
     };
     var g = game(l, e.id, st.state, st.shortDetail, new Date(e.date).getTime(), side("away"), side("home"));
     var s = c.situation || {};
@@ -243,7 +248,7 @@
     var s = g.status.abstractGameState, ls = g.linescore || {};
     var state = s === "Live" ? "in" : s === "Final" ? "post" : "pre";
     var detail = state === "in" ? (ls.inningState || "") + " " + (ls.currentInningOrdinal || "") : g.status.detailedState;
-    var side = function (t) { return { id: String(t.team.id), abbr: t.team.abbreviation, logo: "https://www.mlbstatic.com/team-logos/" + t.team.id + ".svg", score: t.score }; };
+    var side = function (t) { return { id: String(t.team.id), abbr: t.team.abbreviation, logo: "https://www.mlbstatic.com/team-logos/" + t.team.id + ".svg", score: t.score, short: t.team.teamName || "" }; };
     var out = game(l, g.gamePk, state, detail.trim(), new Date(g.gameDate).getTime(), side(g.teams.away), side(g.teams.home)), off = ls.offense || {};
     out.period = ls.currentInning || 0;
     if (state === "in") out.sit = { risp: !!(off.second || off.third), outs: ls.outs };   // runners in scoring position
@@ -254,7 +259,7 @@
     var pd = g.periodDescriptor || {}, clock = g.clock || {};
     var per = pd.periodType === "OT" ? "OT" : pd.periodType === "SO" ? "SO" : "P" + (pd.number || "");
     var detail = state === "in" ? (clock.inIntermission ? "Int " : "") + per + " " + (clock.timeRemaining || "") : "";
-    var side = function (t) { return { id: t.abbrev, abbr: t.abbrev, logo: t.logo, score: t.score }; };
+    var side = function (t) { return { id: t.abbrev, abbr: t.abbrev, logo: t.logo, score: t.score, short: (t.commonName || t.name || {}).default || "" }; };
     var out = game(l, g.id, state, detail.trim(), new Date(g.startTimeUTC).getTime(), side(g.awayTeam), side(g.homeTeam));
     out.period = pd.periodType === "OT" || pd.periodType === "SO" ? 4 : pd.number || 0;
     return out;
@@ -324,13 +329,47 @@
       if (g.kind === "card" || g.state !== "in") return;
       var a = +g.away.score || 0, h = +g.home.score || 0, was = lastScore[g.id];
       seen[g.id] = true;
-      if (was && (a > was.a || h > was.h)) lastScore[g.id] = { a: a, h: h, at: now, by: a > was.a ? "away" : "home" };
+      if (was && (a > was.a || h > was.h)) {
+        var upA = a > (was.ma || was.a), upH = h > (was.mh || was.h);   // above the most seen: a correction back up isn't news
+        lastScore[g.id] = { a: a, h: h, at: now, by: a > was.a ? "away" : "home", ma: Math.max(a, was.ma || was.a), mh: Math.max(h, was.mh || was.h) };
+        if (upA && g.away.fav) scoreAlert(g, "away");
+        else if (upH && g.home.fav) scoreAlert(g, "home");
+      }
       else if (!was) lastScore[g.id] = { a: a, h: h, at: 0 };
       else { was.a = a; was.h = h; }
       g.scoredAt = lastScore[g.id].at; g.scoredBy = lastScore[g.id].by;
     });
     Object.keys(lastScore).forEach(function (id) { if (!seen[id]) delete lastScore[id]; });
   }
+  // Your team's moments: it scores, its game starts, its game ends. On the home screen (or screensaver) as a quiet notice;
+  // while an app is on screen, as a small card in a corner that never takes the remote and makes no sound (Home.scoreCard,
+  // GuestService.showScore). Settings > Notifications > When your team scores / Game start and final.
+  function scoreAlert(g, by) {
+    if (scoresFirst || PREFS.scoreAlerts === "off") return;
+    sportAlert(g, "score", by);
+  }
+  function sportAlert(g, kind, by) {
+    var me = by ? g[by] : g.away.fav ? g.away : g.home, lg = g.league.short || g.league.name;
+    var line = g.away.abbr + " " + (+g.away.score || 0) + "  –  " + (+g.home.score || 0) + " " + g.home.abbr;
+    var kick = kind === "score" ? (me.short || me.abbr) + " " + T("score") : kind === "start" ? T("Game on") : T("Final");
+    var detail = kind === "final" ? "" : kind === "start" ? "" : g.detail || "";
+    var card = { kind: kind, kick: kick, away: g.away.abbr, home: g.home.abbr, as: +g.away.score || 0, hs: +g.home.score || 0,
+                 by: by || "", league: lg, detail: detail, logo: me.logo || "", abbr: me.abbr, color: me.color || "" };
+    var watching = !homeVisible && PREFS.scoreAlerts === "watching" && app && app.scoreCard && app.scoreCard(JSON.stringify(card)) === true;
+    guestNotice({ title: kick + (kind === "start" ? ": " + g.away.abbr + " @ " + g.home.abbr : ""), message: kind === "start" ? "" : line + (detail ? "  ·  " + detail : ""),
+                  level: "info", source: lg, quiet: true, banner: !watching });
+  }
+  // While an app is on screen the page sleeps; the app wakes it for a moment to check the scores (Home.sportsTick), every
+  // 45 s while one of your teams is playing, and once at the next game's start. Told after every check.
+  function sportsWatchNext() {
+    if (!app || !app.sportsWatch) return;
+    if (PREFS.sports === "off" || PREFS.scoreAlerts !== "watching" || !myTeams().length) { app.sportsWatch(0); return; }
+    var now = Date.now(), mine = GAMES.filter(function (g) { return g.fav && g.kind !== "card"; });
+    if (mine.some(function (g) { return g.state === "in"; })) { app.sportsWatch(45000); return; }
+    var next = mine.filter(function (g) { return g.state === "pre" && g.date > now - 3600000; }).map(function (g) { return g.date; }).sort()[0];
+    app.sportsWatch(next ? Math.max(60000, next - now) : 0);
+  }
+  window.guestScoresTick = function () { scores(); };
   // Game on / Final notices for your teams (not on the first load).
   function gameNotices() {
     GAMES.forEach(function (g) {
@@ -341,8 +380,8 @@
         if (was === "pre" && g.state === "in") guestNotice({ title: "Live now: " + g.title, message: g.ppv ? "Pay-per-view event" : "", level: "info", source: "UFC" });
         return;
       }
-      if (was === "pre" && g.state === "in") guestNotice({ title: "Game on: " + g.away.abbr + " @ " + g.home.abbr, message: "", level: "info", source: g.league.short || g.league.name });
-      if (was === "in" && g.state === "post") guestNotice({ title: "Final: " + g.away.abbr + " " + g.away.score + ", " + g.home.abbr + " " + g.home.score, message: "", level: "info", source: g.league.short || g.league.name });
+      if (was === "pre" && g.state === "in") sportAlert(g, "start", null);
+      if (was === "in" && g.state === "post") sportAlert(g, "final", null);
     });
     scoresFirst = false;
     if (Object.keys(gameState).length > 400) {         // keep only today's games once a season's worth has built up
