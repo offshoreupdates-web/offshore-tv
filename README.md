@@ -4,9 +4,9 @@
 
 [![Licence: GPL v3](https://img.shields.io/badge/licence-GPLv3-blue.svg)](LICENSE)
 [![Fire OS 7 and 8](https://img.shields.io/badge/Fire%20OS-7%20%7C%208-orange.svg)](#requirements)
-[![Latest release](https://img.shields.io/badge/release-0.19-brightgreen.svg)](https://offshoreupdates-web.github.io/offshore-tv/latest.json)
+[![Latest release](https://img.shields.io/badge/release-0.22-brightgreen.svg)](https://offshoreupdates-web.github.io/offshore-tv/latest.json)
 
-![Offshore's home screen: apps in one row over a beach photo, with the time, weather, tides and forecast](docs/screenshots/home.jpg)
+![Offshore's home screen: apps in one row over a beach photo, with the time, weather, the week's forecast, tides and the lottery](docs/screenshots/home.jpg)
 
 Fire TV's own home screen is built to sell: sponsored rows, autoplaying trailers, "recommended for you". Offshore
 replaces it with a quiet one. Your apps in one row, a photo or slow video behind them, the weather, and the controls
@@ -16,12 +16,14 @@ The Amazon home screen stays installed underneath. Turn Offshore off and the TV 
 
 | | |
 |---|---|
-| ![Keep watching row over the Plex tile](docs/screenshots/keep-watching.jpg) | ![Screensaver with clock, forecast, markets and a weather warning](docs/screenshots/screensaver.jpg) |
+| ![A score card over the home screen: Dodgers 3, Padres 4, with both team logos, and a Rip Current Statement below it](docs/screenshots/alerts.jpg) | ![Notifications: an Install row for the new version at the top, then the notices with where and when each came from](docs/screenshots/notifications.jpg) |
+| **Alerts by how serious they are**: your team's score and weather warnings show over any app; emergencies come with a sound. | **Notifications** keep everything you missed. When a new version is out, a banner says so and Install is one press away. |
+| ![Keep watching: The Long Road Home, Season 2 Episode 4, above the Plex tile](docs/screenshots/keep-watching.jpg) | ![Screensaver: a large clock, the weather, the week's forecast, the lottery and markets over a sunset](docs/screenshots/screensaver.jpg) |
 | **Keep watching** shows what you were watching in the app you're on. | **The screensaver** is a smart mirror you lay out yourself. |
-| ![Settings list](docs/screenshots/settings.jpg) | ![Live video: the Underwater & sea life sets, with a coral reef video playing behind the list](docs/screenshots/backgrounds.jpg) |
-| **Settings** explain every option on screen. | **Live video**: 66 sets of free, credited videos, or any YouTube video. |
-| ![Welcome screen](docs/screenshots/welcome.jpg) | ![Notifications & System panel](docs/screenshots/system.jpg) |
-| **Setup** takes about two minutes and can be skipped. | **Notifications & System** for the TV's details. |
+| ![Layouts: the home screen with a bar of ready-made layouts to try live](docs/screenshots/layouts.jpg) | ![Live video: the Underwater & sea life sets, with a coral reef video playing behind the list](docs/screenshots/backgrounds.jpg) |
+| **Layouts**: seven ready-made home screens to try live, or arrange your own from a phone. | **Live video**: 66 sets of free, credited videos, or any YouTube video. |
+| ![Make it yours: twelve cards in setup, from teams and lottery to design on your phone](docs/screenshots/welcome.jpg) | ![Settings: the folders, each with a short description](docs/screenshots/settings.jpg) |
+| **Setup** takes about two minutes, can be skipped, and shows what you can make your own. | **Settings** explain every option on screen. |
 
 ## Features
 
@@ -51,9 +53,15 @@ The Amazon home screen stays installed underneath. Turn Offshore off and the TV 
 - Every photo and clip is credited on screen with its author and licence.
 
 **Alerts and information**
-- Life-threatening weather warnings and emergency alerts (AMBER, evacuation, shelter in place) appear over any app,
-  with a sound. Other warnings show on the home screen and screensaver.
-- Score alerts: when your team scores, a small card shows the new score in a corner, even while you watch something else, without taking the remote or making a sound.
+- Weather and emergency alerts by how serious they are, each told once (an extended warning isn't repeated):
+  - Emergencies (tornado and extreme wind warnings, AMBER, evacuation, shelter in place) appear over any app, in red, with a sound.
+  - Warnings (severe thunderstorm, flash flood, winter storm and others) show a quiet orange card over the app you're
+    watching for 15 seconds, without taking the remote. Settings can keep this to emergencies only.
+  - Watches and advisories show on the home screen and screensaver and wait in Notifications.
+- Score alerts for every sport: when one of your teams scores, a small scoreboard with both teams' logos shows the new
+  score in a corner, even while you watch something else, without taking the remote or making a sound.
+- Notifications keep what you missed, marked by where it came from and when; clear them or mark them read in one press.
+  Phones and home servers can send their own over [ntfy](https://ntfy.sh).
 - Screensaver: clock, forecast, your teams, markets, news headlines and your calendar. Its Settings page shows it live; switch each item on or off, or edit it right on the screen: pick an item with the remote, then move it, resize it or hide it.
 - Calendars from Google, iCloud, Outlook and others: open the address the TV shows on your phone, enter the code,
   paste the calendar link.
@@ -70,7 +78,8 @@ The Amazon home screen stays installed underneath. Turn Offshore off and the TV 
 **Settings**
 - 15 folders, every option explained on screen, optional PIN.
 - Settings back up on the TV and restore after a reinstall.
-- Updates check the official release only, on a schedule you set, and show the release notes first.
+- Updates check the official release only, on a schedule you set. When a new version is out, a banner says so and
+  Notifications puts Install at the top; the release notes are one press away.
 
 ## Requirements
 
