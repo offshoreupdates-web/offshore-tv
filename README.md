@@ -8,11 +8,34 @@
 
 ![Offshore's home screen: apps in one row over a beach photo, with the time, weather, the week's forecast, tides and the lottery](docs/screenshots/home.jpg)
 
-Fire TV's own home screen is built to sell: sponsored rows, autoplaying trailers, "recommended for you". Offshore
-replaces it with a quiet one. Your apps in one row, a photo or slow video behind them, the weather, and the controls
-you use most one press away. No ads, no account, no tracking.
+## What Offshore is
 
-The Amazon home screen stays installed underneath. Turn Offshore off and the TV is exactly as it was.
+Offshore is a free, open-source app that gives a Fire TV a new home screen. Fire TV's own is built to sell: sponsored
+rows, autoplaying trailers, "recommended for you". Offshore replaces it with a quiet one:
+
+- **Your apps in one row**, over a photo or slow video that you choose.
+- **What you'd glance at a TV for**: the time, the weather, your teams' scores, your calendar, what you were watching.
+- **The controls you use most**, one press away: music, Bluetooth, Wi-Fi, files, a sleep timer.
+- **A screensaver** that works like a smart mirror.
+
+No ads, no account, no tracking. It runs on the Fire TV you already have, and the remote works as before: the Home
+button brings you to Offshore. The Amazon home screen stays installed underneath; turn Offshore off and the TV is
+exactly as it was.
+
+[See it](#a-look-around) · [Features](#features) · [Requirements](#requirements) · [Install](#installing) · [Privacy](#privacy-and-security)
+
+## New in 0.22
+
+- **A cleaner look**: redesigned Settings, solid notifications that read well over any background, and a refreshed
+  screensaver.
+- **Make it yours**: ready-made layouts, a designer you use from your phone, and a screensaver you edit right on the screen.
+- **Backgrounds** have their own screen, where you pick one photo or clip or let them change.
+- **Scores and weather while you watch**: a small scoreboard when your team scores, and weather warnings by how serious they are.
+- **Updates in one press**: a banner when a new version is out, with Install at the top of Notifications.
+
+Every version's notes are in the [changelog](CHANGELOG.md).
+
+## A look around
 
 | | |
 |---|---|
