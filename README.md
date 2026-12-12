@@ -4,7 +4,7 @@
 
 [![Licence: GPL v3](https://img.shields.io/badge/licence-GPLv3-blue.svg)](LICENSE)
 [![Fire OS 7 and 8](https://img.shields.io/badge/Fire%20OS-7%20%7C%208-orange.svg)](#requirements)
-[![Latest release](https://img.shields.io/badge/release-0.22-brightgreen.svg)](https://offshoreupdates-web.github.io/offshore-tv/latest.json)
+[![Latest release](https://img.shields.io/badge/release-0.23-brightgreen.svg)](https://offshoreupdates-web.github.io/offshore-tv/latest.json)
 
 ![Offshore's home screen: apps in one row over a beach photo, with the time, weather, the week's forecast, tides and the lottery](docs/screenshots/home.jpg)
 
@@ -24,7 +24,7 @@ exactly as it was.
 
 [See it](#a-look-around) · [Features](#features) · [Requirements](#requirements) · [Install](#installing) · [Privacy](#privacy-and-security)
 
-## New in 0.22
+## New in 0.22 and 0.23
 
 - **A cleaner look**: redesigned Settings, solid notifications that read well over any background, and a refreshed
   screensaver.

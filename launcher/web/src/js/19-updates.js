@@ -14,6 +14,7 @@
   // What's new: the notes for recent versions, newest first. Shown once after an update (a quiet notice with the
   // highlights) and in full under Settings > Updates & about > What's new. Written for the person on the couch.
   var CHANGELOG = [
+    ["0.23", "December 2026", ["Fixes updates: once a new version is installed, Settings no longer keeps offering it until the next check, so you can press Check now right away"]],
     ["0.22", "December 2026", ["Settings, redesigned: clear sections like Apple's, a path back to where you were, and the buttons to press shown at the bottom",
                               "Layouts: pick a ready-made look for the home screen and the screensaver, or save your own",
                               "Design on your phone: drag the home screen and the screensaver into place from your phone's browser, and see it move on the TV",

@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. The same notes appear in the app under Settings › Updates & about › What's new.
 
+## 0.23 · December 2026
+
+- Fixes updates: once a new version is installed, Settings no longer keeps offering it until the next check, so you can press Check now right away
+
 ## 0.22 · December 2026
 
 - Settings, redesigned: clear sections like Apple's, a path back to where you were, and the buttons to press shown at the bottom
