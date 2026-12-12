@@ -1,13 +1,20 @@
 {
-  "version": "0.21",
+  "version": "0.22",
   "notes": [
-    "Live TV: a live preview of the channel you're on, muted, at the top right of the guide, beside the show's title, time and description, like a cable box. Settings › Live TV turns it off",
-    "Live TV search: type part of a channel's name and the guide shows the matches, best first",
-    "Live TV puts your local stations and the networks everyone knows first (ABC, CBS, CNN, ESPN, HGTV…), and “your country only” now works with playlists that mark the country in each channel's id",
-    "Live TV guide, polished: larger text for the sofa, clean channel names with an HD or 4K badge, a clear focus ring, the guide moving on by itself, and clearer hints",
-    "Fixes Live TV playing the wrong channel after a playlist was read again, Favorites moving the wrong way, and slowdowns with very large playlists",
-    "Fixes from a full check-up: receiving from phones no longer gets stuck on “busy” (and Decline is highlighted first), the clock and weather keep going after a hiccup, weather warnings stay up when the weather service has an outage, Live now follows your “switches games” setting, and a clearer highlight on the home screen"
+    "Settings, redesigned: clear sections like Apple's, a path back to where you were, and the buttons to press shown at the bottom",
+    "Layouts: pick a ready-made look for the home screen and the screensaver, or save your own",
+    "Design on your phone: drag the home screen and the screensaver into place from your phone's browser, and see it move on the TV",
+    "Backgrounds have their own screen, like the Live TV guide: pick one clip or photo, or let them change. Your choice stays, and live video picks up where it was",
+    "The screensaver, refreshed: cleaner type, soft shading in the corners, a gentle fade-in, and a slow drift that looks after your screen",
+    "Edit the screensaver right on the screen: pick an item with the remote, then move it, resize it or hide it. Its Settings page shows it live, with a switch for each item and Show it now",
+    "On the screensaver, the weather, Walk or run, your teams, the lottery and events are cleaner and easier to read, in the same style as the home screen",
+    "Score alerts: when one of your teams scores, a small scoreboard with both teams' logos shows the new score, even while you watch something else, without taking the remote or making a sound. Every league (basketball when your team takes the lead and at the end of each quarter). Settings › Notifications",
+    "Notifications are solid and easy to read over any background, and your team's notices show its logo",
+    "Weather alerts by how serious they are: emergencies over any app with a sound, as before; warnings (a severe thunderstorm, a flood, a winter storm) as a quiet card at the top while you watch; watches on the home screen; advisories in Notifications. Each one once, with what to do",
+    "When a new Offshore is out, a banner says so, the bell says Update ready, and Notifications opens on Install, so one press installs it. Notifications also gets Mark all as read and shows where each one came from",
+    "50/50 raffles show the real jackpot, checked every 15 minutes",
+    "Fixes: photo backgrounds covering the whole screen, the TV staying awake after the screensaver started, the app name jumping as you move between apps, team logos vanishing on their own color, and long notification titles running into the date"
   ],
-  "apk": "https://offshoreupdates-web.github.io/offshore-tv/offshore-0.21.apk",
-  "sha256": "c16c54171316f5fe1152c1e2f123487acd53791293bdc6f67481758553a74529"
+  "apk": "https://offshoreupdates-web.github.io/offshore-tv/offshore-0.22.apk",
+  "sha256": "1b126f443d0ec6220be1bb33dfbc96b255a98a1b67f368960ecec68eded972f5"
 }
