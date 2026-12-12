@@ -8,7 +8,8 @@
   function cmpVer(a, b) {                                   // 2.26 < 2.26.1 < 2.27
     var x = String(a).replace(/^v/, "").split("."), y = String(b).replace(/^v/, "").split(".");
     for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0); if (d) return d > 0 ? 1 : -1; }
-    return 0;
+    var ta = /-/.test(a), tb = /-/.test(b);                 // a test build (0.22-test) comes before its release (0.22)
+    return ta === tb ? 0 : ta ? -1 : 1;
   }
   // What's new: the notes for recent versions, newest first. Shown once after an update (a quiet notice with the
   // highlights) and in full under Settings > Updates & about > What's new. Written for the person on the couch.
@@ -155,7 +156,13 @@
   }
   setTimeout(whatsNewCheck, 20000);
   var OS_NAME = null, SOUND_OUT = null;
-  function updState() { return load("updstate") || {}; }
+  // The last check's answer. An update installed since then is no longer new, whatever the saved answer says.
+  function updState() {
+    var st = load("updstate") || {}, g = st.guest, k = st.kodi;
+    if (g && g.newer && cmpVer(g.latest, myVersion()) <= 0) g.newer = false;
+    if (k && k.newer && app && app.pkgVersion && app.pkgVersion("org.xbmc.kodi") !== k.installed) k.newer = false;
+    return st;
+  }
   function myVersion() { return app && app.pkgVersion ? app.pkgVersion("app.offshore") : "preview"; }
   // Offshore's update site (Updater.java): latest.json says the newest version, its notes, the APK and its fingerprint.
   function updateSite() { return app && app.updateSite ? app.updateSite() : ""; }
