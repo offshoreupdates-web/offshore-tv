@@ -727,7 +727,14 @@ public class GuestService extends AccessibilityService {
                     if (b == null) return;
                     h.post(new Runnable() {
                         @Override
-                        public void run() { into.setImageBitmap(b); letters.setVisibility(android.view.View.INVISIBLE); }   // a removed card: harmless
+                        public void run() {                    // a removed card: harmless
+                            into.setImageBitmap(b);
+                            letters.setVisibility(android.view.View.INVISIBLE);
+                            // ESPN's logos are drawn for a light ground (on the team's own colour many vanish): a white disc
+                            android.view.ViewParent p = into.getParent();
+                            if (p instanceof android.view.View && ((android.view.View) p).getBackground() instanceof android.graphics.drawable.GradientDrawable)
+                                ((android.graphics.drawable.GradientDrawable) ((android.view.View) p).getBackground()).setColor(0xF2FFFFFF);
+                        }
                     });
                 } catch (Exception ignored) {
                 } finally { if (c != null) c.disconnect(); }

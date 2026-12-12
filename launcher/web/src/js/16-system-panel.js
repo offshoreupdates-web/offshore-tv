@@ -81,6 +81,12 @@
   }
   // An update waiting leads the list (Install in one press), then Clear all and Mark all as read, then the notices,
   // each with where it came from. The list opens on the update, else on the newest notice, so a quick OK does it.
+  function noteShort(t) {                           // today: the time; this week: the day and time; before: the date
+    var d = new Date(t), now = Date.now();
+    if (d.toDateString() === new Date().toDateString()) return hm(t);
+    if (now - t < 6 * 86400000) return dayText(t, { weekday: "short" }) + " " + hm(t);
+    return dayText(t, { month: "short", day: "numeric" });
+  }
   function inboxRows() {
     var g = updateReady(), un = unreadNotes(), top = [];
     if (g) top.push({ label: "Install Offshore " + g.latest, value: updBusy || "Install now  ›", act: true, id: "install" });
@@ -88,7 +94,9 @@
     top.push({ label: "Clear all notifications", value: NOTE_LOG.length + (NOTE_LOG.length === 1 ? " notification" : " notifications"), act: true, id: "clear" });
     if (un) top.push({ label: "Mark all as read", value: un + " new", act: true, id: "readall" });
     return top.concat(NOTE_LOG.map(function (n, i) {
-      return { label: (n.read ? "" : "●  ") + (n.title || n.message), value: (n.source ? n.source + " · " : "") + noteWhen(n.at) + "  ›", act: true, note: i };
+      var t = n.title || n.message || "";                 // the row holds the title and where/when: long titles end in …
+      if (t.length > 30) t = t.slice(0, 29).replace(/\s+\S*$/, "") + "…";
+      return { label: (n.read ? "" : "●  ") + t, value: (n.source ? n.source + " · " : "") + noteShort(n.at) + "  ›", act: true, note: i };
     }));
   }
   function inboxRowOf(idx) {                       // the list row of notice idx (rows above it come and go)

@@ -16,7 +16,7 @@ What changed in each version, newest first. The same notes appear in the app und
 - Weather alerts by how serious they are: emergencies over any app with a sound, as before; warnings (a severe thunderstorm, a flood, a winter storm) as a quiet card at the top while you watch; watches on the home screen; advisories in Notifications. Each one once, with what to do
 - When a new Offshore is out, a banner says so, the bell says Update ready, and Notifications opens on Install, so one press installs it. Notifications also gets Mark all as read and shows where each one came from
 - 50/50 raffles show the real jackpot, checked every 15 minutes
-- Fixes: photo backgrounds covering the whole screen, the TV staying awake after the screensaver started, and the app name jumping as you move between apps
+- Fixes: photo backgrounds covering the whole screen, the TV staying awake after the screensaver started, the app name jumping as you move between apps, team logos vanishing on their own color, and long notification titles running into the date
 
 ## 0.21 · December 2026
 

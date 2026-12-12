@@ -25,7 +25,7 @@
                               "Weather alerts by how serious they are: emergencies over any app with a sound, as before; warnings (a severe thunderstorm, a flood, a winter storm) as a quiet card at the top while you watch; watches on the home screen; advisories in Notifications. Each one once, with what to do",
                               "When a new Offshore is out, a banner says so, the bell says Update ready, and Notifications opens on Install, so one press installs it. Notifications also gets Mark all as read and shows where each one came from",
                               "50/50 raffles show the real jackpot, checked every 15 minutes",
-                              "Fixes: photo backgrounds covering the whole screen, the TV staying awake after the screensaver started, and the app name jumping as you move between apps"]],
+                              "Fixes: photo backgrounds covering the whole screen, the TV staying awake after the screensaver started, the app name jumping as you move between apps, team logos vanishing on their own color, and long notification titles running into the date"]],
     ["0.21", "December 2026", ["Live TV: a live preview of the channel you're on, muted, at the top right of the guide, beside the show's title, time and description, like a cable box. Settings › Live TV turns it off",
                               "Live TV search: type part of a channel's name and the guide shows the matches, best first",
                               "Live TV puts your local stations and the networks everyone knows first (ABC, CBS, CNN, ESPN, HGTV…), and “your country only” now works with playlists that mark the country in each channel's id",

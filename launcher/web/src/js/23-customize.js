@@ -1076,7 +1076,10 @@
     if (custMode === "bggal") { bgGalNav(action); return; }
     if (custMode === "ssLayout") { seNav(action); return; }
     if (custMode === "ssNow") { custMode = "g:saver"; custRow = rowIndex("ssNow"); renderCustom(); return; }   // any key: back to Settings
-    if (custMode === "design") { if (action === "back") { backTo(DZ.from); renderCustom(); } return; }
+    if (custMode === "design") {
+      if (action === "back") { if (SU.away && SU.awayMode === "design") { suReturn(); return; } backTo(DZ.from); renderCustom(); }   // opened from setup: back there
+      return;
+    }
     if (action === "back" && BGP.from && custMode === BGP.from && (custMode !== "bglive" || !vidGroup)) {   // a list the gallery opened: back to it
       BGP.from = ""; custMode = "bggal"; renderCustom(); return;
     }

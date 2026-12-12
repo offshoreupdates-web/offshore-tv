@@ -100,7 +100,12 @@
     function badge(t) {
       var b = el2("span", "gl");
       b.style.background = t.color ? "#" + t.color : "rgba(255,255,255,.14)";
-      if (t.logo) { var i = document.createElement("img"); i.src = t.logo; i.alt = ""; i.onerror = function () { i.remove(); b.textContent = t.abbr; }; b.appendChild(i); }
+      if (t.logo) {                                         // logos are drawn for a light ground: a white disc once one shows
+        var i = document.createElement("img"); i.alt = "";
+        i.onload = function () { b.style.background = "rgba(255,255,255,.95)"; };
+        i.onerror = function () { i.remove(); b.textContent = t.abbr; };
+        i.src = t.logo; b.appendChild(i);
+      }
       else b.textContent = t.abbr;
       return b;
     }
@@ -127,7 +132,9 @@
       if (/^https:\/\//i.test(n.logo || "")) {                 // a team: its logo on its colour (or a soft disc)
         dot.className = "dot logo"; dot.innerHTML = "";
         dot.style.background = n.color ? "#" + n.color : "rgba(255,255,255,.14)";
-        var li = document.createElement("img"); li.src = n.logo; li.alt = "";
+        var li = document.createElement("img"); li.alt = "";
+        li.onload = function () { dot.style.background = "rgba(255,255,255,.95)"; };
+        li.src = n.logo;
         li.onerror = function () { li.remove(); dot.textContent = n.abbr || ""; };
         dot.appendChild(li);
       }
@@ -204,18 +211,18 @@
   }
   // "Make it yours": the features people should know about, each opening its real Settings page (Back returns here).
   var SU_DISCOVER = [
-    ["g:sport", "Favorite teams", "Scores and schedules for any sport or league", "sport"],
+    ["g:sport", "Teams, lottery & events", "Live scores, jackpots and countdowns", "sport"],
     ["ssNewsPick", "Your news", "Local, world, tech and more, from sources you pick", "notif"],
     ["ssStocks", "Stocks & crypto", "The prices your screensaver keeps an eye on", "tasks"],
     ["bg", "Backgrounds", "Photos or live video: beaches, wildlife, weather, cities, holidays", "look"],
     ["homeLayout", "Home layout", "Ready-made home screens, tried live, always tidy", "info"],
-    ["g:look", "Fonts & colors", "Lettering, accent color, tinted glass, light or dark", "tv"],
+    ["design", "Design on your phone", "Arrange your screens from a phone", "tv"],
     ["sleep", "Sleep sounds", "Rain, ocean or fan, with a timer and a dim screen", "saver"],
     ["g:media", "Music & sounds", "Now playing from any app, plus clicks and chimes", "media"],
     ["g:share", "Share from your phone", "Photos and videos with the free LocalSend app", "share"],
     ["cal", "Calendar", "Google, iCloud or Outlook, added from your phone", "cal"],
-    ["g:notif", "Notifications", "Weather alerts, game scores, and where they pop up", "notif"],
-    ["speed", "Speed test", "How fast this TV's internet is, and if 4K fits", "net"]
+    ["g:notif", "Notifications", "Weather and scores, even mid-show", "notif"],
+    ["g:look", "Fonts & colors", "Lettering, accent color, tinted glass, light or dark", "tv"]
   ];
   // Each card's status line, so what's been set up shows a tick when people come back from it.
   function suDiscStatus(mode) {
@@ -233,9 +240,9 @@
       return [true, fn + " · " + ((PREFS.accent || "blue").charAt(0).toUpperCase() + (PREFS.accent || "blue").slice(1))];
     }
     if (mode === "homeLayout") return [true, homeLayoutName()];
+    if (mode === "design") return [false, "From any phone"];
     if (mode === "g:notif") return [PREFS.alertsOn !== "off", PREFS.alertsOn !== "off" ? "Weather alerts on" : "Alerts off"];
     if (mode === "tidy") { var ts = app ? tidySummary() : ""; return [!!app && !/^Nothing/.test(ts), ts || "On the TV"]; }
-    if (mode === "speed") { var sp = load("speedtest"); return [!!sp, sp ? Math.round(sp.down) + " Mbps" : "Not run yet"]; }
     return [false, ""];
   }
   function suSteps() {                                  // each: title, text, choices [[label, small, value]], cols, buttons
@@ -279,7 +286,7 @@
   }
   // Unlock the extras: the four optional permissions with live ticks. Fire OS lets only a computer turn them on (see
   // setupRows), so this explains the two steps and shows the TV's address; it re-checks every 3 s while open.
-  var SU_EXTRAS = [["home", "Home button", "Press Home and you're back in Offshore"], ["music", "Music controls", "Play, pause and skip any app"],
+  var SU_EXTRAS = [["home", "Home button and alerts", "Home brings you back; weather warnings and scores show over any app"], ["music", "Music controls", "Play, pause and skip any app"],
                    ["usage", "Task manager", "See which apps are running"], ["secure", "Developer access switch", "Turn it on and off from Settings"]];
   function suPerms() { return app ? permState() : {}; }
   function suExtrasOn() { var p = suPerms(); return !!app && SU_EXTRAS.every(function (x) { return p[x[0]]; }); }
@@ -484,6 +491,7 @@
     document.getElementById("setup").classList.add("touring");
     openCustom(true);
     custMode = mode; custRow = 0;
+    if (mode === "design") { DZ.from = "homeDesign"; DZ.tab = "home"; }
     if (mode === "g:sport" && typeof loadTeams === "function") loadTeams();
     renderCustom();
   }

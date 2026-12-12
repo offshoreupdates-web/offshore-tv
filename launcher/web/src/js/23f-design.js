@@ -84,7 +84,7 @@
   window.guestDesignEnded = function () {
     if (!DZ.on) return;
     toast("Design on your phone has ended. Open it again to carry on.");
-    if (custMode === "design") { backTo(DZ.from); renderCustom(); }
+    if (custMode === "design") { if (SU.away && SU.awayMode === "design") { suReturn(); return; } backTo(DZ.from); renderCustom(); }
   };
 
   // The picture for the phone: each item's box on the 1920 × 1080 screen, plus the values it may change.
